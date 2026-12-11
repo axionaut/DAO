@@ -95,3 +95,14 @@ _Avoid_: bet, forecast.
 
 **Community signal**: the standings from every wallet's voice at the end of the session.
 _Avoid_: popular vote.
+
+## The app
+
+**Composer**: the one dialog that creates something for the DAO, a quest proposal, a nomination
+or an entry. New proposal, the `C` key or a `?new=` link opens it over the current page
+(spec/brainstorm/dao-and-content-types.md).
+_Avoid_: form, modal, editor.
+
+**Command menu**: the dialog ⌘K (Ctrl K) or Search opens, to go to a page, create something in the
+composer or find a quest.
+_Avoid_: search bar, spotlight.

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { Logomark, ProductBadge, Wordmark } from "@intuition-box/ui/brand";
+import { Kbd } from "@waveso/ui/kbd";
 import {
   cookiePersist,
   Sidebar,
@@ -29,6 +30,7 @@ import {
   Link2,
   Megaphone,
   Rocket,
+  Search,
   SquarePen,
   Users,
   Zap,
@@ -38,6 +40,8 @@ import {
 import { useIsAdmin } from "@/quests/use-is-admin";
 
 import { AuthButton } from "./auth-button";
+import { CommandMenu } from "./command-menu";
+import { openCommandMenu, useCommandKeyLabel } from "./command-menu-trigger";
 import { Composer } from "./composer";
 import { LowBalanceBadge } from "./low-balance-badge";
 import { useComposerHref } from "./use-composer-href";
@@ -127,6 +131,7 @@ export function RootLayout({ children, sidebarOpen }: RootLayoutProps) {
         </div>
       </SidebarInset>
       <Composer />
+      <CommandMenu />
     </SidebarProvider>
   );
 }
@@ -168,6 +173,9 @@ function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           {link({ ...NEW, to: newHref }, "outline")}
+          <SidebarMenuItem>
+            <SidebarSearch />
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
@@ -228,6 +236,34 @@ function SidebarLink({ item, current, onNavigate, variant }: SidebarLinkProps) {
       </TooltipTrigger>
       <TooltipContent side="right" hidden={state !== "collapsed" || isMobile}>
         {item.label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * Search, under New: opens the command menu, as ⌘K does, and shows the
+ * shortcut beside its label.
+ */
+function SidebarSearch() {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const shortcut = useCommandKeyLabel();
+  return (
+    <Tooltip>
+      <TooltipTrigger>
+        <SidebarMenuButton
+          onClick={() => {
+            setOpenMobile(false);
+            openCommandMenu();
+          }}
+        >
+          <Search aria-hidden />
+          <span>Search</span>
+          {shortcut && <Kbd className="ml-auto">{shortcut}</Kbd>}
+        </SidebarMenuButton>
+      </TooltipTrigger>
+      <TooltipContent side="right" hidden={state !== "collapsed" || isMobile}>
+        Search {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );
