@@ -1,8 +1,6 @@
-// @vitest-environment node
+﻿// @vitest-environment node
 import {
   concat,
-  createWalletClient,
-  custom,
   decodeFunctionData,
   getAddress,
   keccak256,
@@ -20,28 +18,22 @@ import { MANAGER_VERSIONS } from "../quests/resolution";
 import type { GraphqlRequest } from "../quests/schedule";
 import * as world from "../test/manager-world";
 import { deriveDelegationAccount } from "./delegation-account";
-import { buildDelegation, buildRelay } from "./delegations";
 import { signDelegationWithKey } from "./manager-key";
 import {
   accountLinkTriples,
   checkManagerPublication,
   DELEGATES_TO_LABEL,
   decodeManagerPublication,
-  decodePublication,
   encodeManagerPublication,
-  encodePublication,
   prepareAccountLinks,
   prepareManagerLinkPublication,
   prepareManagerPublication,
-  preparePublication,
   resolveDelegatesTo,
   signsForDelegator,
   type ManagerPublication,
-  type PinThing,
 } from "./publication";
 import type { QuestVoteEnforcerConfig } from "./quest-vote-enforcer";
-import { signDelegation, type SignedDelegation } from "./signing";
-import { deriveVotingAccount } from "./voting-account";
+import type { SignedDelegation } from "./signing";
 
 const CHAIN = 13579;
 // Placeholders: QuestVoteEnforcer is deployed nowhere yet; never real ids.
@@ -55,150 +47,10 @@ const CONFIG: QuestVoteEnforcerConfig = {
   endsOnId: `0x${"e0".repeat(32)}`,
 };
 const PREDICATE: Hex = `0x${"d7".repeat(32)}`;
-// Throwaway keys, used only to sign typed data offline in this test.
+// Throwaway key, used only as a fixture creator address in this test.
 const A = privateKeyToAccount(
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
 );
-const B = privateKeyToAccount(
-  "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
-);
-const C = privateKeyToAccount(
-  "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6",
-);
-
-const walletOf = (account: typeof A) =>
-  // A wallet client whose transport is never reached: the local account signs.
-  createWalletClient({
-    account,
-    transport: custom({
-      request: async () => {
-        throw new Error("no network in this test");
-      },
-    }),
-  });
-
-let aToB: SignedDelegation;
-let bToC: SignedDelegation;
-
-beforeAll(async () => {
-  const vaA = (await deriveVotingAccount(CHAIN, A.address)).address;
-  aToB = await signDelegation(
-    walletOf(A),
-    buildDelegation({
-      config: CONFIG,
-      ownerVotingAccount: vaA,
-      ownerWallet: A.address,
-      delegateWallet: B.address,
-      domainId: CONFIG.collectionId,
-      capPerQuest: 10n ** 18n,
-      expiresAt: 1_900_000_000n,
-    }),
-    CHAIN,
-  );
-  bToC = await signDelegation(
-    walletOf(B),
-    buildRelay({
-      config: CONFIG,
-      parent: aToB,
-      carrierWallet: B.address,
-      nextWallet: C.address,
-    }),
-    CHAIN,
-  );
-});
-
-describe("encodePublication / decodePublication", () => {
-  it("round-trips a signed delegation, hash recomputed", () => {
-    const thing = encodePublication({ chainId: CHAIN, delegation: aToB });
-    expect(thing.name).toBe(`Quest delegation ${aToB.hash}`);
-    expect(thing.image).toBe("");
-    expect(thing.url).toBe("");
-    expect(decodePublication(thing.description)).toEqual({
-      chainId: CHAIN,
-      delegation: aToB,
-    });
-  });
-
-  it("names a relay as a relay and keeps it under the pin route’s 5000 characters", () => {
-    const thing = encodePublication({ chainId: CHAIN, delegation: bToC });
-    expect(thing.name).toBe(`Quest relay ${bToC.hash}`);
-    expect(thing.description.length).toBeLessThanOrEqual(5000);
-    expect(decodePublication(thing.description)).toEqual({
-      chainId: CHAIN,
-      delegation: bToC,
-    });
-  });
-
-  it("leaves the redeemer’s args and the stored hash out of the payload", () => {
-    const withArgs = {
-      ...aToB,
-      caveats: aToB.caveats.map((c) => ({ ...c, args: "0x1234" as Hex })),
-    };
-    const { description } = encodePublication({
-      chainId: CHAIN,
-      delegation: withArgs,
-    });
-    // read the payload's fields, not its text: a random salt or signature may hold any digits
-    const payload = JSON.parse(description) as {
-      delegation: Record<string, unknown> & {
-        caveats: Array<Record<string, unknown>>;
-      };
-    }; // encodePublication's JSON
-    expect(payload.delegation).not.toHaveProperty("hash");
-    for (const caveat of payload.delegation.caveats)
-      expect(caveat).not.toHaveProperty("args");
-    expect(
-      decodePublication(description)?.delegation.caveats.every(
-        (c) => c.args === "0x",
-      ),
-    ).toBe(true);
-  });
-
-  it("refuses to publish an unsigned delegation", () => {
-    expect(() =>
-      encodePublication({
-        chainId: CHAIN,
-        delegation: { ...aToB, signature: "0x" },
-      }),
-    ).toThrow("Only a signed delegation is published");
-  });
-
-  it("reads anything else as unreadable (null)", () => {
-    const good = JSON.parse(
-      encodePublication({ chainId: CHAIN, delegation: aToB }).description,
-    );
-    const bad: unknown[] = [
-      null,
-      undefined,
-      "",
-      "not json",
-      "[]",
-      JSON.stringify({ ...good, type: "something-else" }),
-      JSON.stringify({ ...good, version: 2 }),
-      JSON.stringify({ ...good, chainId: -1 }),
-      JSON.stringify({
-        ...good,
-        delegation: { ...good.delegation, delegate: "B" },
-      }),
-      JSON.stringify({
-        ...good,
-        delegation: { ...good.delegation, signature: "0x" },
-      }),
-      JSON.stringify({
-        ...good,
-        delegation: {
-          ...good.delegation,
-          caveats: [{ enforcer: CONFIG.enforcer }],
-        },
-      }),
-    ];
-    for (const description of bad) {
-      expect(
-        decodePublication(description as string | null | undefined),
-      ).toBeNull();
-    }
-  });
-});
 
 /** The indexer at the network boundary: atoms by label. */
 const graphWithAtoms =
@@ -218,7 +70,7 @@ const graphWithAtoms =
   };
 
 describe("resolveDelegatesTo", () => {
-  it("resolves the predicate’s term_id at runtime, a structured atom before a plain string", async () => {
+  it("resolves the predicateâ€™s term_id at runtime, a structured atom before a plain string", async () => {
     const gql = graphWithAtoms([
       { term_id: `0x${"01".repeat(32)}`, type: "TextObject" },
       { term_id: PREDICATE, type: "Thing" },
@@ -295,107 +147,6 @@ const vaultReads = (existing: Hex[] = []) => {
 
 const URI = "ipfs://bafkreidelegation";
 
-describe("preparePublication", () => {
-  const prepare = (client: PublicClient, pin: PinThing = async () => URI) =>
-    preparePublication({
-      client,
-      pin,
-      multivault: CONFIG.multivault,
-      predicateId: PREDICATE,
-      publication: { chainId: CHAIN, delegation: aToB },
-    });
-
-  const delegationAtom = atomIdOf(stringToHex(URI));
-  const accountAtom = atomIdOf(stringToHex(getAddress(B.address)));
-  const tripleId = keccak256(concat([delegationAtom, PREDICATE, accountAtom]));
-
-  it("pins the payload as a Thing, then creates the atoms and the triple at the costs read on chain", async () => {
-    const pinned: unknown[] = [];
-    const { client, previews } = vaultReads();
-    const plan = await prepare(client, async (thing) => {
-      pinned.push(thing);
-      return URI;
-    });
-    expect(pinned).toEqual([
-      encodePublication({ chainId: CHAIN, delegation: aToB }),
-    ]);
-    expect(plan).toMatchObject({
-      kind: "ready",
-      delegationAtomId: delegationAtom,
-      tripleId,
-    });
-    if (plan.kind !== "ready") return;
-
-    const [atoms, triple] = plan.calls;
-    expect(plan.calls).toHaveLength(2);
-    expect(atoms.to).toBe(CONFIG.multivault);
-    expect(atoms.value).toBe(2n * ATOM_COST);
-    expect(
-      decodeFunctionData({ abi: multivaultV2Abi, data: atoms.data! }),
-    ).toEqual({
-      functionName: "createAtoms",
-      args: [
-        [stringToHex(URI), stringToHex(getAddress(B.address))],
-        [ATOM_COST, ATOM_COST],
-      ],
-    });
-    expect(triple.value).toBe(TRIPLE_COST);
-    expect(
-      decodeFunctionData({ abi: multivaultV2Abi, data: triple.data! }),
-    ).toEqual({
-      functionName: "createTriples",
-      args: [[delegationAtom], [PREDICATE], [accountAtom], [TRIPLE_COST]],
-    });
-    // every creation is previewed at the exact assets it sends (intuition skill)
-    expect(previews).toEqual([
-      { functionName: "previewAtomCreate", args: [delegationAtom, ATOM_COST] },
-      { functionName: "previewAtomCreate", args: [accountAtom, ATOM_COST] },
-      { functionName: "previewTripleCreate", args: [tripleId, TRIPLE_COST] },
-    ]);
-  });
-
-  it("skips the delegate’s account atom when it exists", async () => {
-    const plan = await prepare(vaultReads([accountAtom]).client);
-    if (plan.kind !== "ready") throw new Error("expected a plan");
-    expect(plan.calls[0].value).toBe(ATOM_COST);
-    expect(
-      decodeFunctionData({ abi: multivaultV2Abi, data: plan.calls[0].data! })
-        .args,
-    ).toEqual([[stringToHex(URI)], [ATOM_COST]]);
-  });
-
-  it("sends only the triple when both atoms exist, nothing when the triple exists too", async () => {
-    const onlyTriple = await prepare(
-      vaultReads([accountAtom, delegationAtom]).client,
-    );
-    if (onlyTriple.kind !== "ready") throw new Error("expected a plan");
-    expect(
-      onlyTriple.calls.map(
-        (c) =>
-          decodeFunctionData({ abi: multivaultV2Abi, data: c.data! })
-            .functionName,
-      ),
-    ).toEqual(["createTriples"]);
-    const nothing = await prepare(
-      vaultReads([accountAtom, delegationAtom, tripleId]).client,
-    );
-    expect(nothing).toMatchObject({ kind: "ready", calls: [] });
-  });
-
-  it("is pin-failed when the pin route fails or returns no ipfs:// URI, with no transaction", async () => {
-    const { client } = vaultReads();
-    expect(
-      await prepare(client, async () => {
-        throw new Error("Could not save: HTTP 401");
-      }),
-    ).toEqual({ kind: "pin-failed", reason: "Could not save: HTTP 401" });
-    expect(await prepare(client, async () => "https://example.com/x")).toEqual({
-      kind: "pin-failed",
-      reason: "The pin returned no ipfs:// URI",
-    });
-  });
-});
-
 describe("payload version 2: chains through the delegation account (ADRs 0041, 0047)", () => {
   let a: world.Member;
   let b: world.Member;
@@ -443,10 +194,12 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
     });
 
     it("reads a version-1 payload as unreadable (ADR 0047)", () => {
-      const v1 = encodePublication({
+      const v1 = JSON.stringify({
+        type: "quest-delegation",
+        version: 1,
         chainId: CHAIN,
         delegation: aToB,
-      }).description;
+      });
       expect(decodeManagerPublication(v1)).toBeNull();
     });
 
@@ -496,7 +249,7 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
   });
 
   describe("checkManagerPublication", () => {
-    it("accepts a delegation, a relay and a manager link that name the delegate’s wallet", async () => {
+    it("accepts a delegation, a relay and a manager link that name the delegateâ€™s wallet", async () => {
       expect(await check(world.publication("delegation", a, b, aToB))).toEqual({
         ok: true,
       });
@@ -575,7 +328,7 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
       ).toEqual({ ok: false, fault: { kind: "bad-signature" } });
     });
 
-    it("refuses a manager link that is not the wallet’s own, or that names another wallet as object", async () => {
+    it("refuses a manager link that is not the walletâ€™s own, or that names another wallet as object", async () => {
       expect(
         await check(world.publication("manager-link", a, b, a.link)),
       ).toMatchObject({ ok: false, fault: { kind: "not-the-owner" } });
@@ -625,7 +378,7 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
   });
 
   describe("prepareManagerPublication", () => {
-    it("names the delegate’s wallet as the triple’s object, not its DA (ADR 0041)", async () => {
+    it("names the delegateâ€™s wallet as the tripleâ€™s object, not its DA (ADR 0041)", async () => {
       const { client } = vaultReads();
       const p = world.publication("delegation", a, b, aToB);
       const plan = await prepareManagerPublication({
