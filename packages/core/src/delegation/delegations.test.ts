@@ -377,7 +377,7 @@ describe("buildRelay: a carrier’s DA passes a voice on to the next DA (ADR 000
 });
 
 describe("delegationTerms", () => {
-  it("reads a legacy 96-byte delegation, with no delegate link", () => {
+  it("returns null on legacy 96-byte terms (ADR 0047)", () => {
     const legacy = {
       ...delegation(),
       caveats: [
@@ -392,12 +392,35 @@ describe("delegationTerms", () => {
         },
       ],
     };
-    expect(delegationTerms(legacy, CONFIG)).toEqual({
-      wallet: A,
-      domainId: QUEST,
-      capPerQuest: TWO,
-      delegateLink: zeroHash,
-    });
+    expect(delegationTerms(legacy, CONFIG)).toBeNull();
+  });
+
+  it("buildRelay refuses a legacy 96-byte parent (ADR 0047)", () => {
+    const legacy = {
+      ...delegation(),
+      caveats: [
+        {
+          enforcer: CONFIG.enforcer,
+          terms: encodeQuestVoteTerms({
+            wallet: A,
+            domainId: QUEST,
+            capPerQuest: TWO,
+          }),
+          args: "0x" as Hex,
+        },
+      ],
+    };
+    expect(() =>
+      buildRelay({
+        config: CONFIG,
+        parent: legacy,
+        carrierManager: dmB.address,
+        nextManager: dmC.address,
+        delegateLink: null,
+      }),
+    ).toThrow(
+      "The parent carries no QuestVoteEnforcer delegation terms of this deployment",
+    );
   });
 
   it("reads no delegation terms from a manager link, or from 160-byte terms naming a delegation account", () => {

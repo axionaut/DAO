@@ -93,11 +93,10 @@ export function validAfterOf(delegation: Delegation): bigint | null {
 }
 
 /**
- * The `QuestVoteEnforcer` terms a delegation or a relay signs, or null when it
- * carries none of this deployment, or carries a manager link's (a non-zero
- * manager). `delegateLink` is zero where nothing is checked, and on the
- * 96-byte terms of delegations signed before the delegate link (ADR 0039),
- * still read so the ones published on the graph keep their meaning.
+ * The `QuestVoteEnforcer` terms a delegation or a relay signs (160-byte linked
+ * terms with no manager, ADR 0039), or null when it carries none of this
+ * deployment, carries a manager link's (a non-zero manager), or carries legacy
+ * 96-byte terms (ADR 0047).
  */
 export type DelegationTerms = QuestVoteTerms & { delegateLink: Hex };
 
@@ -109,12 +108,13 @@ export function delegationTerms(
     isAddressEqual(c.enforcer, config.enforcer),
   );
   const terms = caveat ? decodeEnforcerTerms(caveat.terms) : null;
-  if (!terms) return null;
-  const { wallet, domainId, capPerQuest } = terms;
-  if (terms.kind === "delegation")
-    return { wallet, domainId, capPerQuest, delegateLink: zeroHash };
-  if (terms.kind === "linked" && isAddressEqual(terms.manager, zeroAddress)) {
-    return { wallet, domainId, capPerQuest, delegateLink: terms.delegateLink };
+  if (terms?.kind === "linked" && isAddressEqual(terms.manager, zeroAddress)) {
+    return {
+      wallet: terms.wallet,
+      domainId: terms.domainId,
+      capPerQuest: terms.capPerQuest,
+      delegateLink: terms.delegateLink,
+    };
   }
   return null;
 }

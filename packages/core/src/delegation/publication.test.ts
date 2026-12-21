@@ -1,4 +1,4 @@
-﻿// @vitest-environment node
+// @vitest-environment node
 import {
   concat,
   decodeFunctionData,
@@ -70,7 +70,7 @@ const graphWithAtoms =
   };
 
 describe("resolveDelegatesTo", () => {
-  it("resolves the predicateâ€™s term_id at runtime, a structured atom before a plain string", async () => {
+  it("resolves the predicate’s term_id at runtime, a structured atom before a plain string", async () => {
     const gql = graphWithAtoms([
       { term_id: `0x${"01".repeat(32)}`, type: "TextObject" },
       { term_id: PREDICATE, type: "Thing" },
@@ -249,7 +249,7 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
   });
 
   describe("checkManagerPublication", () => {
-    it("accepts a delegation, a relay and a manager link that name the delegateâ€™s wallet", async () => {
+    it("accepts a delegation, a relay and a manager link that name the delegate’s wallet", async () => {
       expect(await check(world.publication("delegation", a, b, aToB))).toEqual({
         ok: true,
       });
@@ -328,7 +328,7 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
       ).toEqual({ ok: false, fault: { kind: "bad-signature" } });
     });
 
-    it("refuses a manager link that is not the walletâ€™s own, or that names another wallet as object", async () => {
+    it("refuses a manager link that is not the wallet’s own, or that names another wallet as object", async () => {
       expect(
         await check(world.publication("manager-link", a, b, a.link)),
       ).toMatchObject({ ok: false, fault: { kind: "not-the-owner" } });
@@ -378,7 +378,7 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
   });
 
   describe("prepareManagerPublication", () => {
-    it("names the delegateâ€™s wallet as the tripleâ€™s object, not its DA (ADR 0041)", async () => {
+    it("names the delegate’s wallet as the triple’s object, not its DA (ADR 0041)", async () => {
       const { client } = vaultReads();
       const p = world.publication("delegation", a, b, aToB);
       const plan = await prepareManagerPublication({

@@ -1,4 +1,4 @@
-﻿// @vitest-environment node
+// @vitest-environment node
 import { verifyTypedData, type Address, type Hex } from "viem";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -57,7 +57,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
   });
 
   describe("findCarriedThroughManager", () => {
-    it("finds a delegation to the wallet, its chain rooted in the ownerâ€™s published manager link, keyed by wallet", async () => {
+    it("finds a delegation to the wallet, its chain rooted in the owner’s published manager link, keyed by wallet", async () => {
       const r = world.row(world.publication("delegation", a, b, aToB), {
         at: T2,
       });
@@ -79,7 +79,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
       ]);
     });
 
-    it("rebuilds a relayâ€™s chain through its parent and maps each delegate DA back to its wallet", async () => {
+    it("rebuilds a relay’s chain through its parent and maps each delegate DA back to its wallet", async () => {
       const parent = world.row(world.publication("delegation", a, b, aToB), {
         at: T2,
       });
@@ -133,7 +133,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
       ]);
     });
 
-    it("leaves the walletâ€™s own manager links out of its carried voices", async () => {
+    it("leaves the wallet’s own manager links out of its carried voices", async () => {
       expect(
         await findCarriedThroughManager(managerCtx(links()), a.wallet),
       ).toEqual([]);
@@ -206,7 +206,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
       ]);
     });
 
-    it("is parent-missing when the ownerâ€™s manager link is published under delegates to (ADR 0053)", async () => {
+    it("is parent-missing when the owner’s manager link is published under delegates to (ADR 0053)", async () => {
       const old = world.row(world.publication("manager-link", a, a, a.link), {
         predicate: world.PREDICATE,
       });
@@ -216,7 +216,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
       ).toMatchObject([{ usable: false, fault: { kind: "parent-missing" } }]);
     });
 
-    it("is parent-missing without the ownerâ€™s published manager link", async () => {
+    it("is parent-missing without the owner’s published manager link", async () => {
       const r = world.row(world.publication("delegation", a, b, aToB));
       expect(
         await findCarriedThroughManager(managerCtx([r]), b.wallet),
@@ -225,7 +225,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
   });
 
   describe("listPublishedThroughManager", () => {
-    it("lists the delegations and relays a wallet signed, by wallet, not its manager link nor anotherâ€™s", async () => {
+    it("lists the delegations and relays a wallet signed, by wallet, not its manager link nor another’s", async () => {
       const mine = world.row(world.publication("delegation", a, b, aToB), {
         creator: world.PUBLISHER,
         holders: [world.PUBLISHER],
@@ -352,7 +352,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
       ).toMatchObject([{ usable: false, fault: { kind: "parent-missing" } }]);
     });
 
-    it("feeds activeManager, which picks the walletâ€™s linked DA", async () => {
+    it("feeds activeManager, which picks the wallet’s linked DA", async () => {
       const ctx = managerCtx([
         world.row(world.publication("manager-link", a, a, a.link)),
       ]);

@@ -1,4 +1,4 @@
-﻿// @vitest-environment node
+// @vitest-environment node
 import {
   ANY_BENEFICIARY,
   type Caveat,
@@ -123,7 +123,7 @@ const chainReads = ({
 };
 
 // The chains of the delegation account (spec/plan/delegation-account.md "Chains"): leaf to root
-// [relayâ€¦, delegation, manager link]. KEY_A and KEY_B are A's and B's browser keys, throwaway.
+// [relay…, delegation, manager link]. KEY_A and KEY_B are A's and B's browser keys, throwaway.
 const KEY_A = privateKeyToAccount(
   "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a",
 );
@@ -237,7 +237,7 @@ beforeAll(async () => {
 });
 
 describe("delegationHash", () => {
-  it("is the framework’s EIP-712 struct hash, args left out", () => {
+  it("is the framework�s EIP-712 struct hash, args left out", () => {
     expect(delegationHash(dmAToB)).toBe(getDelegationHashOffchain(dmAToB));
     const withArgs = {
       ...dmAToB,
@@ -299,7 +299,7 @@ describe('checkManagerChainShape (spec "Chains", ADRs 0033, 0039)', () => {
     });
   });
 
-  it("refuses a link whose authority is not its parentâ€™s hash, or whose delegator is not its parentâ€™s delegate", () => {
+  it("refuses a link whose authority is not its parent’s hash, or whose delegator is not its parent’s delegate", () => {
     expect(
       shape(
         [{ ...dmBToC, authority: `0x${"99".repeat(32)}` }, dmAToB, linkA],
@@ -430,7 +430,7 @@ describe('checkManagerChainShape (spec "Chains", ADRs 0033, 0039)', () => {
     }
   });
 
-  it("refuses terms whose address words are not canonical: Solidityâ€™s abi.decode reverts on them", () => {
+  it("refuses terms whose address words are not canonical: Solidity’s abi.decode reverts on them", () => {
     // the wallet word of a manager link, the wallet word of a delegation, the delegation account word of each
     expect(shape([dirtyWord(linkA, 0)], DM_A)).toEqual({
       ok: false,
@@ -469,7 +469,7 @@ describe('checkManagerChainShape (spec "Chains", ADRs 0033, 0039)', () => {
     });
   });
 
-  it("refuses a delegation from the ownerâ€™s DA to itself or to the ownerâ€™s wallet: the owner votes its own voice", () => {
+  it("refuses a delegation from the owner’s DA to itself or to the owner’s wallet: the owner votes its own voice", () => {
     expect(shape([{ ...dmAToB, delegate: DM_A }, linkA], DM_A)).toEqual({
       ok: false,
       fault: { kind: "self-delegation" },
@@ -571,7 +571,7 @@ describe("verifyManagerChain", () => {
     });
   });
 
-  it("refuses a link whose delegateâ€™s manager link is disabled, as the enforcer reverts DelegateLinkDisabled (ADR 0039)", async () => {
+  it("refuses a link whose delegate’s manager link is disabled, as the enforcer reverts DelegateLinkDisabled (ADR 0039)", async () => {
     const bLinkRevoked = chainReads({
       owners: {
         [VA_A]: A.address,
