@@ -237,7 +237,7 @@ beforeAll(async () => {
 });
 
 describe("delegationHash", () => {
-  it("is the framework�s EIP-712 struct hash, args left out", () => {
+  it("is the framework’s EIP-712 struct hash, args left out", () => {
     expect(delegationHash(dmAToB)).toBe(getDelegationHashOffchain(dmAToB));
     const withArgs = {
       ...dmAToB,
