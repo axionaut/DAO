@@ -418,6 +418,38 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
         }),
       ).toThrow(/has delegation manager/);
     });
+
+    it("is pin-failed when pinning fails or returns no ipfs:// URI, and sends no chain read (ADR 0014)", async () => {
+      const client = {
+        readContract: async () => {
+          throw new Error("no read after a failed pin");
+        },
+      } as unknown as PublicClient; // never reached when the pin fails
+      const p = world.publication("delegation", a, b, aToB);
+      const args = {
+        client,
+        multivault: CONFIG.multivault,
+        predicateId: PREDICATE,
+        publication: p,
+      };
+      expect(
+        await prepareManagerPublication({
+          ...args,
+          pin: async () => {
+            throw new Error("Could not save: HTTP 401");
+          },
+        }),
+      ).toEqual({ kind: "pin-failed", reason: "Could not save: HTTP 401" });
+      expect(
+        await prepareManagerPublication({
+          ...args,
+          pin: async () => "https://example.com/x",
+        }),
+      ).toEqual({
+        kind: "pin-failed",
+        reason: "The pin returned no ipfs:// URI",
+      });
+    });
   });
 
   describe("prepareManagerLinkPublication: (wallet, has delegation manager, L) (ADR 0053)", () => {

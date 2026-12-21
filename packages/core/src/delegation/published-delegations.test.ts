@@ -222,6 +222,30 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
         await findCarriedThroughManager(managerCtx([r]), b.wallet),
       ).toMatchObject([{ usable: false, fault: { kind: "parent-missing" } }]);
     });
+
+    it("stops counting it once the publisher withdrew its position (ADR 0027)", async () => {
+      const held = world.row(world.publication("delegation", a, b, aToB), {
+        creator: world.PUBLISHER,
+        holders: [world.PUBLISHER],
+        at: T2,
+      });
+      const withdrawn = world.row(world.publication("delegation", a, b, aToB), {
+        creator: world.PUBLISHER,
+        holders: [],
+        at: T1,
+      });
+      const ctx = managerCtx([...links(), held, withdrawn], {
+        publisher: world.PUBLISHER,
+      });
+      expect(await findCarriedThroughManager(ctx, b.wallet)).toMatchObject([
+        { tripleId: held.tripleId, usable: true, owner: a.wallet },
+        {
+          tripleId: withdrawn.tripleId,
+          usable: false,
+          fault: { kind: "withdrawn" },
+        },
+      ]);
+    });
   });
 
   describe("listPublishedThroughManager", () => {
