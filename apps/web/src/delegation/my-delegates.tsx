@@ -19,7 +19,6 @@ import {
   type DelegateRow,
 } from "@intuition-box/core/delegation/delegate-split";
 import {
-  browserStore,
   clearChoice,
   readChoice,
   rowsFromChoice,
@@ -61,6 +60,7 @@ import { fmtTrust } from "@/components/amount";
 import { Field, SubmitButton, TxError } from "@/components/forms";
 import { useTxAction } from "@/components/use-tx-action";
 import { useProtocolConfig } from "@/intuition/multivault";
+import { browserStore } from "@/lib/browser-store";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useReorder } from "@/lib/use-reorder";
 import { useAccountNames } from "@/members/use-account-names";

@@ -37,11 +37,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { useShortcutLabel } from "@/lib/use-shortcut-label";
 import { useIsAdmin } from "@/quests/use-is-admin";
 
 import { AuthButton } from "./auth-button";
 import { CommandMenu } from "./command-menu";
-import { openCommandMenu, useCommandKeyLabel } from "./command-menu-trigger";
+import { openCommandMenu } from "./command-menu-trigger";
 import { Composer } from "./composer";
 import { LowBalanceBadge } from "./low-balance-badge";
 import { useComposerHref } from "./use-composer-href";
@@ -247,7 +248,7 @@ function SidebarLink({ item, current, onNavigate, variant }: SidebarLinkProps) {
  */
 function SidebarSearch() {
   const { state, isMobile, setOpenMobile } = useSidebar();
-  const shortcut = useCommandKeyLabel();
+  const shortcut = useShortcutLabel("K");
   return (
     <Tooltip>
       <TooltipTrigger>

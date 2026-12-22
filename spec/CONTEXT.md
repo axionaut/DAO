@@ -103,6 +103,10 @@ or an entry. New proposal, the `C` key or a `?new=` link opens it over the curre
 (spec/brainstorm/dao-and-content-types.md).
 _Avoid_: form, modal, editor.
 
+**Draft**: what was typed in the composer and not published yet, kept in this browser so closing
+the composer, or the tab, loses nothing. It is never on the graph, so a proposal is not a draft.
+_Avoid_: unsaved changes, local copy.
+
 **Command menu**: the dialog ⌘K (Ctrl K) or Search opens, to go to a page, create something in the
 composer or find a quest.
 _Avoid_: search bar, spotlight.

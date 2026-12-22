@@ -1,6 +1,8 @@
 # The DAO, its content types and one composer
 
-Status: brainstorm, 2026-12-11. Owners: Saulo (product, words, navigation), with Jeremie.
+Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
+built, without the `G` shortcuts and the prefilled `?new=` fields. Owners: Saulo (product, words,
+navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
 [brainstorm/discord-notifications.md](discord-notifications.md), ADR 0098 (on-chain names keep
 their old word), and the information architecture item in
@@ -143,6 +145,23 @@ A dialog over the current page, in Wave UI's `Dialog`.
 ### After publishing
 
 A toast with a link to the new item, and the composer closes, unless "create another" is on.
+
+### Built (2026-12-11)
+
+- **Drafts.** One draft in this browser, with the fields of every content type. A quest proposal
+  and an entry share the title and the description, so switching between them keeps both.
+  Publishing forgets the fields its type used, and keeps the entry's quest and the nomination's
+  stake for the next one.
+- **The frame.** Every content type's form sits in one frame, with what publishing does above the
+  button, written from the fields as they are typed, "Create another" and `⌘↵` (Ctrl Enter).
+- **The publish runs in the composer**, not in the form, so closing the composer while the wallet
+  signs loses nothing. A failure after it closed comes as a notice.
+- **The notice.** Once the transactions are mined, the composer closes (unless "Create another" is
+  on) and a notice says the graph is indexing the item, then links to it.
+- **Not yet.** Prefilled fields from a link (`?new=quest&title=…`) wait for a decision, since a
+  link that replaces a draft loses what was typed, and one that is ignored when a draft exists
+  surprises. The fields as a row of pills, and one zod schema per content type, wait for the
+  registry.
 
 ## Views
 

@@ -1,24 +1,31 @@
-import { useState, type FormEvent } from "react";
-
 import {
   MEMBER_ORGS,
   MEMBER_PREDICATES,
 } from "@intuition-box/core/quests/constants";
-import { Triple } from "@intuition-box/ui/triple";
-import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@waveso/ui/input";
 import { formatEther, getAddress, isAddress, parseEther } from "viem";
 
 import { shortAddress, type AccountStatus } from "@/components/account";
 import { AccountPicker } from "@/components/account-picker";
-import { Field, SubmitButton, TxError } from "@/components/forms";
-import { useTxAction } from "@/components/use-tx-action";
-import { refreshAfterTx } from "@/intuition/indexer";
+import type { Published } from "@/components/composer-context";
+import {
+  updateDraft,
+  useComposerDraft,
+  type DraftField,
+} from "@/components/composer-draft";
+import { ComposerForm } from "@/components/composer-form";
+import { Field } from "@/components/forms";
 import { useProtocolConfig } from "@/intuition/multivault";
 import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { useAuth } from "@/lib/use-auth";
 import { useMembershipClaims, useNominate } from "@/members/members";
 import { useQuestMembers } from "@/quests/standings";
+
+/** The draft's fields a nomination fills. The stake stays, for the next one. */
+const FIELDS: DraftField[] = ["account"];
+
+/** The FOR stake a nomination starts with. */
+const DEFAULT_STAKE = "0.01";
 
 /** Parses a TRUST amount; null when invalid. */
 const toWei = (v: string) => {
@@ -37,20 +44,13 @@ const fmt = (wei: bigint) =>
  */
 export function NominateForm() {
   const nominate = useNominate();
-  const queryClient = useQueryClient();
   const { data: config } = useProtocolConfig();
-  const { state, run, authenticated } = useTxAction();
   const { address: userAddress } = useAuth();
   const { members } = useQuestMembers();
   const claims = useMembershipClaims(userAddress);
-  const [address, setAddress] = useState("");
-  const [amount, setAmount] = useState("0.01");
-  const [done, setDone] = useState<{
-    address: string;
-    created: boolean;
-    stake: bigint;
-  } | null>(null);
-  const [syncing, setSyncing] = useState(false);
+  const draft = useComposerDraft();
+  const address = draft.account ?? "";
+  const amount = draft.stake ?? DEFAULT_STAKE;
 
   // who the picker marks: a member, or someone already nominated
   const nominated = new Set<string>();
@@ -68,7 +68,7 @@ export function NominateForm() {
   const trimmed = address.trim();
   const addressError =
     trimmed && !isAddress(trimmed)
-      ? "Enter a wallet address: 0x followed by 40 characters."
+      ? "Enter a wallet address, 0x followed by 40 characters."
       : "";
   const stake = toWei(amount);
   const minDeposit = config?.minDeposit ?? 0n;
@@ -80,39 +80,42 @@ export function NominateForm() {
         : "";
   const valid = isAddress(trimmed) && !stakeError && stake !== null;
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!valid) return;
-    void run(async () => {
-      const res = await nominate(trimmed, stake!);
-      setDone({
-        address: getAddress(trimmed),
-        created: res.created,
-        stake: stake!,
-      });
-      setAddress("");
-      setSyncing(true);
-      try {
-        await refreshAfterTx(queryClient, [res.hash]);
-      } finally {
-        setSyncing(false);
-      }
-    });
+  const publish = async (): Promise<Published> => {
+    // the button only publishes valid fields; this says so to the types
+    if (stake === null || !isAddress(trimmed)) {
+      throw new Error("Enter an account and a stake.");
+    }
+    const account = getAddress(trimmed);
+    const res = await nominate(account, stake);
+    return {
+      title: res.created ? "Nominated" : "Stake added",
+      description: `${shortAddress(account)}, ${fmt(stake)} FOR`,
+      href: "/members",
+      action: "Open members",
+      hashes: [res.hash],
+    };
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <ComposerForm
+      valid={valid}
+      fields={FIELDS}
+      publish={publish}
+      submitLabel="Nominate and stake"
+      claim={{
+        subject: isAddress(trimmed)
+          ? shortAddress(getAddress(trimmed))
+          : "account",
+        subjectIsKind: !isAddress(trimmed),
+        predicate: MEMBER_PREDICATES[0],
+        object: MEMBER_ORGS[0],
+      }}
+      plan={`Stakes ${stake !== null && !stakeError ? fmt(stake) : "your amount"} FOR on this claim, created if it’s new. One wallet transaction, or two if their account isn’t on Intuition yet.`}
+    >
       <p className="text-sm leading-relaxed text-muted">
-        Publishes{" "}
-        <Triple
-          subject="account"
-          predicate={MEMBER_PREDICATES[0]}
-          object={MEMBER_ORGS[0]}
-          subjectIsKind
-        />{" "}
-        and stakes FOR on it, in one transaction. It doesn’t make them a member:
-        an approver still has to back it. If they’re already nominated, your
-        stake is added to the claim.
+        A nomination doesn’t make someone a member. An approver still has to
+        back it. If they’re already nominated, your stake is added to their
+        claim.
       </p>
       <Field
         id="nominee"
@@ -125,10 +128,7 @@ export function NominateForm() {
         <AccountPicker
           id="nominee"
           value={address}
-          onChange={(v) => {
-            setAddress(v);
-            setDone(null);
-          }}
+          onChange={(v) => updateDraft({ account: v })}
           statusOf={statusOf}
           invalid={!!addressError}
         />
@@ -149,7 +149,7 @@ export function NominateForm() {
           step="any"
           className="max-w-48 tabular-nums"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => updateDraft({ stake: e.target.value })}
           aria-invalid={!!stakeError}
         />
       </Field>
@@ -159,30 +159,11 @@ export function NominateForm() {
           <span className="text-contrast">
             {fmt(config.tripleCost + stake)}
           </span>{" "}
-          if the claim is new (creation fee {fmt(config.tripleCost)} + stake),
-          or {fmt(stake)} if it already exists. Creating their account atom
-          first, when missing, adds {fmt(config.atomCost)} and one transaction.
+          if the claim is new (a creation fee of {fmt(config.tripleCost)} and
+          your stake), or {fmt(stake)} if it exists, plus {fmt(config.atomCost)}{" "}
+          if their account isn’t on Intuition yet.
         </p>
       )}
-      {state.kind === "error" && <TxError message={state.message} />}
-      {done && (
-        <p className="text-sm text-primary">
-          {done.created ? "Nominated" : "Staked on the nomination of"}{" "}
-          {shortAddress(done.address)} with {fmt(done.stake)} FOR.{" "}
-          {syncing ? (
-            <span className="text-muted">Updating the members page…</span>
-          ) : (
-            "The members page is up to date."
-          )}
-        </p>
-      )}
-      <SubmitButton
-        busy={state.kind === "busy"}
-        authenticated={authenticated}
-        disabled={authenticated && !valid}
-      >
-        Nominate and stake
-      </SubmitButton>
-    </form>
+    </ComposerForm>
   );
 }
