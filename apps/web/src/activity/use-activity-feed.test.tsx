@@ -1,4 +1,11 @@
-import { net, resetNet } from "@intuition-box/core/test/fake-network";
+import { deriveDelegationAccount } from "@intuition-box/core/delegation/delegation-account";
+import {
+  CHAIN,
+  DELEGATE,
+  net,
+  redeemedDelegationLog,
+  resetNet,
+} from "@intuition-box/core/test/fake-network";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { Hex } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -212,6 +219,39 @@ describe("useActivityFeed: a delegated vote reads as the owner’s (ADR 0020)", 
       txHash: TX,
     });
     expect(own).toMatchObject({ account: { id: OWNER }, delegated: false });
+    rows.signals = [];
+  });
+
+  it("treats a voting-account deposit redeemed by the owner’s own DA as an own vote, and credits a delegate’s DA to its wallet (ADR 0047)", async () => {
+    const ownerDa = (await deriveDelegationAccount(CHAIN, OWNER, 1)).address;
+    const delegateDa = (
+      await deriveDelegationAccount(CHAIN, DELEGATE.address, 2)
+    ).address;
+    const ownDaTx: Hex = `0x${"22".repeat(32)}`;
+    net.txLogs[ownDaTx] = [redeemedDelegationLog(VOTING_ACCOUNT, ownerDa)];
+    net.txLogs[TX] = [redeemedDelegationLog(VOTING_ACCOUNT, delegateDa)];
+    rows.signals = [
+      signal("own-da", { transaction_hash: ownDaTx }),
+      signal("del-da", { transaction_hash: TX }),
+    ];
+    const { result } = renderHook(
+      () => useActivityFeed({ candidates: [DELEGATE.address] }),
+      { wrapper: wrapper() },
+    );
+    await waitFor(() =>
+      expect(result.current.castBy).toEqual({ [TX]: DELEGATE.address }),
+    );
+    const byId = Object.fromEntries(
+      result.current.events.map((e) => [e.id, e]),
+    );
+    expect(byId["own-da"]).toMatchObject({
+      account: { id: OWNER },
+      delegated: false,
+    });
+    expect(byId["del-da"]).toMatchObject({
+      account: { id: OWNER },
+      delegated: true,
+    });
     rows.signals = [];
   });
 });

@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  isDelegated,
+  castByOf,
+  isDelegatedVote,
+  ownerWallets,
   signalAccount,
+  votingAccountTxHashes,
+  type Redemption,
 } from "@intuition-box/core/delegation/delegated-votes";
+import type { ManagerOf } from "@intuition-box/core/delegation/manager-attribution";
 import { historySignalFilter } from "@intuition-box/core/delegation/redeemed-votes";
 import {
   gqlRequest,
@@ -22,9 +27,10 @@ import {
   BEST_OF,
   QUEST_COLLECTION,
 } from "@intuition-box/core/quests/constants";
-import { getAddress, isAddress } from "viem";
+import { getAddress, isAddress, type Address } from "viem";
 
 import { useRedeemedTxs } from "./use-redeemed-txs";
+import { useManagers, useRedemptions } from "./use-redeemers";
 
 export type ActivityKind = "submitted" | "voted" | "withdrew" | "flipped";
 
@@ -95,6 +101,8 @@ function merge(
   signals: ActivitySignal[],
   triples: ActivityTriple[],
   limit: number,
+  redemptions: Readonly<Record<string, readonly Redemption[]>>,
+  managers: readonly ManagerOf[],
 ): ActivityEvent[] {
   const created = new Map(
     triples.map((t) => [`${t.transaction_hash}:${t.term_id}`, t]),
@@ -118,7 +126,11 @@ function merge(
       at: new Date(s.created_at),
       txHash: s.transaction_hash,
       account: accountOf(signalAccount(s)),
-      delegated: isDelegated(s),
+      delegated: isDelegatedVote(
+        s,
+        redemptions[s.transaction_hash.toLowerCase()],
+        managers,
+      ),
       submission: {
         id: triple.subject.term_id,
         label: triple.subject.label,
@@ -215,11 +227,14 @@ export function useActivityFeed({
   questId,
   account,
   limit = 50,
+  candidates,
 }: {
   questId?: string;
   /** a wallet address: only its activity (spec/plan/profile.md "Decided" 7) */
   account?: string;
   limit?: number;
+  /** candidate wallets whose DAs resolve a redeeming DA to its delegate wallet */
+  candidates?: readonly Address[];
 }) {
   const [signals, setSignals] = useState<ActivitySignal[] | null>(null);
   const [triples, setTriples] = useState<ActivityTriple[] | null>(null);
@@ -349,9 +364,31 @@ export function useActivityFeed({
     };
   }, [claim, who, limit, redeemed.settled, redeemed.hashes]);
 
+  const vaTxHashes = useMemo(
+    () => (signals ? votingAccountTxHashes(signals) : []),
+    [signals],
+  );
+  const redemptions = useRedemptions(vaTxHashes);
+  const candidateWallets = useMemo(
+    () => [
+      ...(signals ? ownerWallets(signals) : []),
+      ...(who ? [who] : []),
+      ...(candidates ?? []),
+    ],
+    [signals, who, candidates],
+  );
+  const managers = useManagers(candidateWallets);
+
   const events = useMemo(
-    () => (signals && triples ? merge(signals, triples, limit) : null),
-    [signals, triples, limit],
+    () =>
+      signals && triples
+        ? merge(signals, triples, limit, redemptions, managers)
+        : null,
+    [signals, triples, limit, redemptions, managers],
+  );
+  const castBy = useMemo(
+    () => (signals ? castByOf(signals, redemptions, managers) : {}),
+    [signals, redemptions, managers],
   );
 
   // Remember what was there at first load so newer events can be highlighted.
@@ -390,5 +427,7 @@ export function useActivityFeed({
     freshIds,
     /** the transactions the wallet redeemed as a delegate (ADR 0023), for the History's chips (ADR 0024) */
     redeemedTxs: redeemed.hashes,
+    /** transaction hash (lowercase) → the delegate who cast it, from `RedeemedDelegation` logs (ADR 0025) */
+    castBy,
   };
 }

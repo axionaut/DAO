@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 
-import { net, resetNet } from "@intuition-box/core/test/fake-network";
+import { deriveDelegationAccount } from "@intuition-box/core/delegation/delegation-account";
+import {
+  CHAIN,
+  net,
+  redeemedDelegationLog,
+  resetNet,
+} from "@intuition-box/core/test/fake-network";
 import {
   fireEvent,
   render,
@@ -50,6 +56,9 @@ vi.mock("react-router", () => ({
 /** What the indexer sends to each subscription. */
 // typing the empty array: each test fills it with indexer-shaped rows
 const rows = vi.hoisted(() => ({ signals: [] as unknown[] }));
+vi.mock("@/quests/standings", () => ({
+  useQuestMembers: () => ({ members: [DELEGATE], isLoading: false }),
+}));
 vi.mock("@intuition-box/core/intuition/graphql", () => ({
   gqlRequest: async () => ({ signals: [], triples: [] }),
   gqlSubscribe: (
@@ -119,9 +128,14 @@ const ownRow = {
   },
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   resetNet(undefined);
-  net.txSenders = { [TX]: DELEGATE };
+  const delegateDa = (await deriveDelegationAccount(CHAIN, DELEGATE, 1))
+    .address;
+  net.txLogs[TX] = [
+    redeemedDelegationLog(VOTING_A, delegateDa),
+    redeemedDelegationLog(VOTING_B, delegateDa),
+  ];
   rows.signals = [
     ownRow,
     ...Array.from({ length: 10 }, (_, i) => delegatedRow(i)),
@@ -307,8 +321,8 @@ describe("the Activity feeds: one block per delegated cast, no chips (ADR 0025)"
     ).toBeNull();
   });
 
-  it('reads "A delegate" when the transaction sender cannot be read', async () => {
-    net.txSenders = {};
+  it('reads "A delegate" when the transaction receipt cannot be read', async () => {
+    net.txLogs = {};
     renderFeed({ title: "Activity across all quests" });
     expect(await screen.findByText(/A delegate\s+cast 2 voices/)).toBeTruthy();
     expect(screen.queryByText("0xE596…1AA1")).toBeNull();

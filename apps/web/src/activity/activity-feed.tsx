@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { delegatedTxHashes } from "@intuition-box/core/delegation/delegated-votes";
 import {
   filterHistory,
   groupHistory,
@@ -15,12 +14,13 @@ import { ToggleGroup, ToggleGroupItem } from "@waveso/ui/toggle-group";
 import { ChevronDown } from "lucide-react";
 import { formatUnits } from "viem";
 
+import { useQuestMembers } from "@/quests/standings";
+
 import {
   useActivityFeed,
   type ActivityEvent,
   type FeedStatus,
 } from "./use-activity-feed";
-import { useRedeemers } from "./use-redeemers";
 
 const shortHex = (v: string) => `${v.slice(0, 6)}…${v.slice(-4)}`;
 const accountName = (a: ActivityEvent["account"]) =>
@@ -425,13 +425,15 @@ export function ActivityFeed({
   compact?: boolean;
   title?: string;
 }) {
-  const { events, loading, status, freshIds, redeemedTxs } = useActivityFeed({
-    questId,
-    account,
-    limit,
-  });
+  const { members } = useQuestMembers();
+  const { events, loading, status, freshIds, redeemedTxs, castBy } =
+    useActivityFeed({
+      questId,
+      account,
+      limit,
+      candidates: members,
+    });
   const now = useNow();
-  const castBy = useRedeemers(delegatedTxHashes(events));
   const [filter, setFilter] = useState<HistoryFilter>("all");
   // one block per delegated cast in every feed (ADR 0025); the History alone
   // has a wallet, hence the redeemed fallback and the role chips (ADR 0024)
