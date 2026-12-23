@@ -157,7 +157,7 @@ describe("Staking on one item", () => {
     ]);
   });
 
-  it.each(["", "0", "abc", "0.0001"])(
+  it.each(["", "0", ".", "0.0001"])(
     "never takes the amount “%s” for a withdrawal of the stake held",
     (amount) => {
       open({ held: { side: "for", wei: 2n * ETHER } });
@@ -168,6 +168,20 @@ describe("Staking on one item", () => {
       );
       expect(blocked.disabled).toBe(true);
       fireEvent.submit(blocked.closest("form")!);
+      expect(redeemBatch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["5 ", " 5", "5,0"])(
+    "reads “%s” as 5, and adds the difference to the stake held",
+    async (amount) => {
+      open({ held: { side: "for", wei: 2n * ETHER } });
+      type(amount);
+      fireEvent.click(button("Add 3 tTRUST FOR"));
+      await waitFor(() => expect(depositBatch).toHaveBeenCalledTimes(1));
+      expect(depositBatch.mock.calls[0][0]).toEqual([
+        { termId: "0xac", assets: 3n * ETHER },
+      ]);
       expect(redeemBatch).not.toHaveBeenCalled();
     },
   );

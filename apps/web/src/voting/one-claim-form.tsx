@@ -2,10 +2,10 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 import { Triple } from "@intuition-box/ui/triple";
 import { Button } from "@waveso/ui/button";
-import { Input } from "@waveso/ui/input";
 import { RadioGroup, RadioGroupItem } from "@waveso/ui/radio-group";
 
 import { fmtTrust } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import { Field } from "@/components/forms";
 
 import { RedeemStakeModal } from "./redeem-stake-modal";
@@ -136,12 +136,10 @@ export function OneClaimForm({
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-40">
             <Field id={`${id}-amount`} label={`Your stake (${item.currency})`}>
-              <Input
+              <AmountInput
                 id={`${id}-amount`}
-                inputMode="decimal"
-                className="tabular-nums"
                 value={amount}
-                onChange={(e) => onAmountChange(e.target.value)}
+                onValueChange={onAmountChange}
                 aria-invalid={!!problem}
                 aria-describedby={problem ? `${id}-problem` : undefined}
               />

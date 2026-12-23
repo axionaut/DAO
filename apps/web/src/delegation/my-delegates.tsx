@@ -35,7 +35,6 @@ import { INTUITION } from "@intuition-box/core/intuition/network";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 import { NoValue } from "@intuition-box/ui/no-value";
 import { Button } from "@waveso/ui/button";
-import { Input } from "@waveso/ui/input";
 import {
   Select,
   SelectContent,
@@ -59,6 +58,7 @@ import {
 import { shortAddress } from "@/components/account";
 import { AccountPicker } from "@/components/account-picker";
 import { fmtTrust } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import { Field, SubmitButton, TxError } from "@/components/forms";
 import { useTxAction } from "@/components/use-tx-action";
 import { useProtocolConfig } from "@/intuition/multivault";
@@ -1005,12 +1005,11 @@ export function MyDelegates({
           label={`Total per quest (${INTUITION.currencySymbol})`}
           hint="The most your delegates spend for you on one quest, all together."
         >
-          <Input
+          <AmountInput
             id="delegates-total"
-            inputMode="decimal"
             className="font-mono"
             value={total}
-            onChange={(e) => setTotal(e.target.value)}
+            onValueChange={setTotal}
             aria-invalid={totalWei === null && total.trim() !== ""}
           />
         </Field>

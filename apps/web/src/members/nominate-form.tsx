@@ -3,11 +3,12 @@ import {
   MEMBER_ORGS,
   MEMBER_PREDICATES,
 } from "@intuition-box/core/quests/constants";
-import { Input } from "@waveso/ui/input";
-import { formatEther, getAddress, isAddress, parseEther } from "viem";
+import { formatEther, getAddress, isAddress } from "viem";
 
 import { shortAddress, type AccountStatus } from "@/components/account";
 import { AccountPicker } from "@/components/account-picker";
+import { parseAmount } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import type { Published } from "@/components/composer-context";
 import {
   updateDraft,
@@ -27,14 +28,6 @@ const FIELDS: DraftField[] = ["account"];
 /** The FOR stake a nomination starts with. */
 const DEFAULT_STAKE = "0.01";
 
-/** Parses a TRUST amount; null when invalid. */
-const toWei = (v: string) => {
-  try {
-    return v.trim() ? parseEther(v.trim()) : null;
-  } catch {
-    return null;
-  }
-};
 const fmt = (wei: bigint) =>
   `${Number(formatEther(wei)).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${INTUITION.currencySymbol}`;
 
@@ -70,21 +63,15 @@ export function NominateForm() {
     trimmed && !isAddress(trimmed)
       ? "Enter a wallet address, 0x followed by 40 characters."
       : "";
-  const stake = toWei(amount);
+  const { wei: stake, problem } = parseAmount(amount);
   const minDeposit = config?.minDeposit ?? 0n;
   const stakeError =
-    stake === null
-      ? "Enter an amount."
-      : stake < minDeposit
-        ? `At least ${fmt(minDeposit)}.`
-        : "";
-  const valid = isAddress(trimmed) && !stakeError && stake !== null;
+    problem || (stake < minDeposit ? `At least ${fmt(minDeposit)}.` : "");
+  const valid = isAddress(trimmed) && !stakeError;
 
   const publish = async (): Promise<Published> => {
     // the button only publishes valid fields; this says so to the types
-    if (stake === null || !isAddress(trimmed)) {
-      throw new Error("Enter an account and a stake.");
-    }
+    if (!isAddress(trimmed)) throw new Error("Enter an account.");
     const account = getAddress(trimmed);
     const res = await nominate(account, stake);
     return {
@@ -110,7 +97,7 @@ export function NominateForm() {
         predicate: MEMBER_PREDICATES[0],
         object: MEMBER_ORGS[0],
       }}
-      plan={`Stakes ${stake !== null && !stakeError ? fmt(stake) : "your amount"} FOR on this claim, created if it’s new. One wallet transaction, or two if their account isn’t on Intuition yet.`}
+      plan={`Stakes ${stakeError ? "your amount" : fmt(stake)} FOR on this claim, created if it’s new. One wallet transaction, or two if their account isn’t on Intuition yet.`}
     >
       <p className="text-sm leading-relaxed text-muted">
         A nomination doesn’t make someone a member. An approver still has to
@@ -141,19 +128,15 @@ export function NominateForm() {
           "Deposited on the FOR side of the claim. You can withdraw it later."
         }
       >
-        <Input
+        <AmountInput
           id="nominee-stake"
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          className="max-w-48 tabular-nums"
+          className="max-w-48"
           value={amount}
-          onChange={(e) => updateDraft({ stake: e.target.value })}
+          onValueChange={(next) => updateDraft({ stake: next })}
           aria-invalid={!!stakeError}
         />
       </Field>
-      {config && stake !== null && !stakeError && (
+      {config && !stakeError && (
         <p className="text-sm text-muted">
           You pay{" "}
           <span className="text-contrast">

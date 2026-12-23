@@ -12,8 +12,10 @@ import {
 import { INTUITION } from "@intuition-box/core/intuition/network";
 import { Input } from "@waveso/ui/input";
 import { Textarea } from "@waveso/ui/textarea";
-import { formatEther, parseEther } from "viem";
+import { formatEther } from "viem";
 
+import { parseAmount } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import type { Published } from "@/components/composer-context";
 import {
   updateDraft,
@@ -47,14 +49,6 @@ const FIELDS = {
 /** The FOR stake a proposal starts with. */
 const DEFAULT_STAKE = "0.01";
 
-/** Parses a TRUST amount; null when invalid. */
-const toWei = (v: string) => {
-  try {
-    return v.trim() ? parseEther(v.trim()) : null;
-  } catch {
-    return null;
-  }
-};
 const fmt = (wei: bigint) =>
   `${Number(formatEther(wei)).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${INTUITION.currencySymbol}`;
 
@@ -115,20 +109,13 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
 
   const nameError = claimNameError(name);
   const descriptionError = claimDescriptionError(description);
-  const stake = toWei(amount);
+  const { wei: stake, problem } = parseAmount(amount);
   const minDeposit = config?.minDeposit ?? 0n;
   const stakeError =
-    stake === null
-      ? "Enter an amount."
-      : stake < minDeposit
-        ? `At least ${fmt(minDeposit)}.`
-        : "";
-  const valid =
-    !nameError && !descriptionError && !stakeError && stake !== null;
+    problem || (stake < minDeposit ? `At least ${fmt(minDeposit)}.` : "");
+  const valid = !nameError && !descriptionError && !stakeError;
 
   const publish = async (): Promise<Published> => {
-    // the button only publishes valid fields; this says so to the types
-    if (stake === null) throw new Error("Enter an amount.");
     const res = await propose({ name, description }, stake);
     // the next one starts with no error
     setLeft({ name: false, description: false });
@@ -154,7 +141,7 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
         predicate: predicates[0],
         object: DAO_LABEL,
       }}
-      plan={`Stakes ${stake !== null && !stakeError ? fmt(stake) : "your amount"} FOR on this claim, in up to two wallet transactions, one for the ${noun} and one for the claim.`}
+      plan={`Stakes ${stakeError ? "your amount" : fmt(stake)} FOR on this claim, in up to two wallet transactions, one for the ${noun} and one for the claim.`}
     >
       <p className="text-sm leading-relaxed text-muted">
         Anyone can then stake FOR or AGAINST it. If the same {noun} was already
@@ -204,19 +191,15 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
           "Deposited on the FOR side of the claim. You can withdraw it later."
         }
       >
-        <Input
+        <AmountInput
           id={`${kind}-stake`}
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          className="max-w-48 tabular-nums"
+          className="max-w-48"
           value={amount}
-          onChange={(e) => updateDraft({ [fields.stake]: e.target.value })}
+          onValueChange={(next) => updateDraft({ [fields.stake]: next })}
           aria-invalid={!!stakeError}
         />
       </Field>
-      {config && stake !== null && !stakeError && (
+      {config && !stakeError && (
         <p className="text-sm text-muted">
           You pay{" "}
           <span className="text-contrast">

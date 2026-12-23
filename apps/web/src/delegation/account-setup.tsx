@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 
 import { INTUITION } from "@intuition-box/core/intuition/network";
-import { Input } from "@waveso/ui/input";
 
 import { DEFAULT_FLOAT, parseAmount } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import { Field, SubmitButton, TxError } from "@/components/forms";
 import { StepMark, type StepState } from "@/components/step-mark";
 import { useTxAction } from "@/components/use-tx-action";
@@ -120,12 +120,11 @@ function SetupSequence({
               label={`Budget (${INTUITION.currencySymbol})`}
               hint="What your delegates may vote with for you."
             >
-              <Input
+              <AmountInput
                 id="setup-budget"
-                inputMode="decimal"
                 className="font-mono"
                 value={budget}
-                onChange={(e) => setBudget(e.target.value)}
+                onValueChange={setBudget}
                 aria-invalid={!!budgetParsed.problem && budget !== ""}
               />
             </Field>
@@ -137,12 +136,11 @@ function SetupSequence({
             label={`Key gas (${INTUITION.currencySymbol})`}
             hint="Pays this browser’s key for the transactions it sends."
           >
-            <Input
+            <AmountInput
               id="setup-float"
-              inputMode="decimal"
               className="font-mono"
               value={float}
-              onChange={(e) => setFloat(e.target.value)}
+              onValueChange={setFloat}
               aria-invalid={!!floatParsed.problem}
             />
           </Field>
