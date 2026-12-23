@@ -39,7 +39,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       userAddress,
       flows: treasury.flows,
       flowsSince: treasury.transfersSince,
-      flowsRead: true,
+      flowsRead: treasury.hasFlows,
     };
   } catch {
     return {

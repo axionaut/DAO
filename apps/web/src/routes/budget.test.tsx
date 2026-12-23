@@ -3,7 +3,7 @@ import { createRoutesStub } from "react-router";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import Budget from "./budget";
+import Budget, { loader } from "./budget";
 
 const ETHER = 10n ** 18n;
 type Claims = {
@@ -13,9 +13,11 @@ type Claims = {
 };
 const claims = vi.fn<() => Claims>();
 
+const getTreasury = vi.fn<() => Promise<object>>();
+
 vi.mock("@/lib/auth.server", () => ({ getUser: vi.fn<() => null>() }));
 vi.mock("@/treasury/treasury.server", () => ({
-  getTreasury: vi.fn<() => never>(),
+  getTreasury: () => getTreasury(),
 }));
 vi.mock("@/dao/dao-claims", () => ({ useDaoClaims: () => claims() }));
 // the vote list reaches the wallet and the indexer; it is not under test here
@@ -105,6 +107,26 @@ describe("Budget", () => {
     expect(await screen.findByText("December 2026")).toBeTruthy();
     expect(screen.queryByText("November 2026")).toBeNull();
     expect(screen.queryByText("October 2026")).toBeNull();
+  });
+
+  it("doesn't take a Safe that could not be read for one with no transfer", async () => {
+    const load = () =>
+      // the request is all this loader reads
+      loader({ request: new Request("http://x/budget") } as Parameters<
+        typeof loader
+      >[0]);
+    getTreasury.mockResolvedValue({
+      flows: [],
+      transfersSince: null,
+      hasFlows: false,
+    });
+    expect(await load()).toMatchObject({ flowsRead: false });
+    getTreasury.mockResolvedValue({
+      flows: FLOWS,
+      transfersSince: null,
+      hasFlows: true,
+    });
+    expect(await load()).toMatchObject({ flows: FLOWS, flowsRead: true });
   });
 
   it("says so when the Safes could not be read, and still shows the rest", async () => {
