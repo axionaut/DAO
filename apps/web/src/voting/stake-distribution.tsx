@@ -14,10 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@waveso/ui/dialog";
-import { toast } from "@waveso/ui/toast";
 import { Subject } from "rxjs";
 import { distinctUntilChanged } from "rxjs/operators";
-import { formatUnits, parseEther, type Hex } from "viem";
+import { formatEther, formatUnits, type Hex } from "viem";
 
 import { DEFAULT_FLOAT, fmtTrust, parseAmount } from "@/components/amount";
 import { AmountForm } from "@/components/amount-form";
@@ -40,10 +39,10 @@ import {
 import { OneClaimForm } from "./one-claim-form";
 import {
   PendingOperationsPanel,
-  type OpLine,
   type OpRun,
   type OpStep,
 } from "./pending-operations-panel";
+import { heldVote, planVote, type HeldVote } from "./plan-vote";
 import { sortItems } from "./sort-items";
 import {
   type ClaimHint,
@@ -51,6 +50,7 @@ import {
   type ClaimSide,
   type VoteItem,
 } from "./types";
+import { UnderMinimum } from "./under-minimum";
 import { castOutcome, useOwnVote } from "./use-own-vote";
 import { VotingPageView } from "./voting-page-view";
 
@@ -108,15 +108,6 @@ const userPositionOf = (triple: TripleWithPositions) => {
   return { forShares, againstShares, forWei, againstWei };
 };
 
-const weiToNumber = (wei: bigint) => Number(formatUnits(wei, 18));
-
-/** Sum of the user's existing positions (both sides) across all triples, in TRUST. */
-const totalUserStake = (triples: TripleWithPositions[]) =>
-  triples.reduce((total, triple) => {
-    const { forWei, againstWei } = userPositionOf(triple);
-    return total + weiToNumber(forWei) + weiToNumber(againstWei);
-  }, 0);
-
 export const StakeDistribution = ({
   isSingle = false,
   triplesData,
@@ -150,58 +141,6 @@ export const StakeDistribution = ({
   const [topUp, setTopUp] = useState<{ need: bigint; have: bigint } | null>(
     null,
   );
-
-  // Total amount (in TRUST) the user wants to have staked on this quest.
-  // Starts at the value of their existing positions.
-  const heldAmount = () => {
-    const total = totalUserStake(triplesData?.triples ?? []);
-    // 6 decimals: readable in the input; rounding noise is below the
-    // minimum-deposit threshold, so it never creates phantom changes
-    return total > 0 ? Number(total.toFixed(6)).toString() : "0.01";
-  };
-  const [ethAmount, setEthAmount] = useState(heldAmount);
-
-  // Initial slider values = share of each existing position in the total
-  const initialSliderValues = (() => {
-    if (!triplesData?.triples) return {};
-    const totalEth = Number(ethAmount);
-    if (totalEth === 0) return {};
-
-    return triplesData.triples.reduce(
-      (values, triple) => {
-        const { forWei, againstWei } = userPositionOf(triple);
-        if (forWei > 0n) {
-          values[triple.term_id] = (weiToNumber(forWei) / totalEth) * 100;
-        } else if (againstWei > 0n) {
-          values[triple.term_id] = -(weiToNumber(againstWei) / totalEth) * 100;
-        }
-        return values;
-      },
-      {} as { [key: string]: number },
-    );
-  })();
-
-  const [sliderValues, setSliderValues] = useState(initialSliderValues);
-  const [debouncedSliderValues, setDebouncedSliderValues] =
-    useState(initialSliderValues);
-
-  // Switching perspective pre-fills the sliders with that perspective's votes
-  // (or the user's own positions); the user then adjusts and submits.
-  const presetKey = ranking?.key;
-  const preset = ranking?.preset;
-  const presetReady = !ranking || ranking.key === "mine" || !!preset;
-  const presetToken = presetReady
-    ? `${presetKey ?? ""}:${preset ? 1 : 0}`
-    : null;
-  const [appliedPreset, setAppliedPreset] = useState<string | null>(null);
-  if (presetToken !== null && presetToken !== appliedPreset) {
-    setAppliedPreset(presetToken);
-    const values = preset ?? initialSliderValues;
-    setSliderValues(values);
-    setDebouncedSliderValues(values);
-  }
-
-  const sliderSubject = useRef(new Subject<{ id: string; value: number }>());
 
   // Transform the GraphQL data into our VoteItem format
   const data: VoteItem[] = useMemo(() => {
@@ -258,6 +197,43 @@ export const StakeDistribution = ({
       };
     });
   }, [triplesData, currency, ranking?.stats]);
+
+  // The total (in TRUST) the visitor wants staked on the list, as typed, and
+  // each claim's share of it. The shares are the vote: a new total keeps them.
+  const held = useMemo(() => heldVote(data), [data]);
+  const [ethAmount, setEthAmount] = useState(held.total);
+  const [sliderValues, setSliderValues] = useState(held.split);
+  const [debouncedSliderValues, setDebouncedSliderValues] = useState(
+    held.split,
+  );
+  // whose vote was sent in part or not at all: it stays in the form, to be
+  // sent again
+  const [unfinishedBy, setUnfinishedBy] = useState<string>();
+  const isUnfinished = !!userAddress && unfinishedBy === userAddress;
+
+  // A perspective fills the sliders with its votes, once they are read; the
+  // visitor then adjusts and submits. One's own vote also fills the total, and
+  // follows what is held: a stake that landed, less its fee, leaves nothing to
+  // add, and one redeemed isn't staked again.
+  const presetKey = ranking?.key ?? "mine";
+  const isOwnVote = presetKey === "mine";
+  const split = isOwnVote ? held.split : ranking?.preset;
+  const [filled, setFilled] = useState<{
+    perspective: string;
+    from: HeldVote;
+  } | null>(null);
+  if (
+    split &&
+    (filled?.perspective !== presetKey ||
+      (isOwnVote && !isUnfinished && filled.from.key !== held.key))
+  ) {
+    setFilled({ perspective: presetKey, from: held });
+    if (isOwnVote) setEthAmount(held.total);
+    setSliderValues(split);
+    setDebouncedSliderValues(split);
+  }
+
+  const sliderSubject = useRef(new Subject<{ id: string; value: number }>());
 
   const itemsById = useMemo(
     () => new Map(data.map((item) => [item.id as string, item])),
@@ -363,27 +339,6 @@ export const StakeDistribution = ({
     { value: "results", label: "Results" },
   ];
 
-  const handleAmountChange = (value: string) => {
-    const newAmountNum = Number(value);
-
-    const oldAmount = ethAmount;
-    setEthAmount(value);
-
-    // Keep existing allocations' absolute amounts: rescale their percentages
-    if (Object.keys(sliderValues).length > 0 && newAmountNum > 0) {
-      const ratio = Number(oldAmount) / newAmountNum;
-      const newSliderValues = Object.entries(sliderValues).reduce(
-        (acc, [id, v]) => {
-          acc[id] = Math.round(v * ratio * 100) / 100;
-          return acc;
-        },
-        {} as { [key: string]: number },
-      );
-      setSliderValues(newSliderValues);
-      setDebouncedSliderValues(newSliderValues);
-    }
-  };
-
   const totalAbsoluteValue = useMemo(() => {
     const total = Object.values(sliderValues).reduce(
       (sum, value) => sum + Math.abs(value),
@@ -392,167 +347,23 @@ export const StakeDistribution = ({
     return Math.round(total * 100) / 100;
   }, [sliderValues]);
 
-  /**
-   * Pending changes: compare each slider's target with the user's current
-   * position on that claim.
-   *  - slider at 0 / removed (✕) with a position → withdraw it all
-   *  - same side, lower                            → partial withdrawal
-   *  - same side, higher                           → deposit the difference
-   *  - other side (flip)                           → withdraw all, then deposit
-   *    the target on the new side (V2 forbids holding both sides at once)
-   * Differences smaller than the protocol minimum deposit (or 1% of the
-   * position) are treated as rounding noise and ignored.
-   */
-  const plan = useMemo(() => {
-    const totalWei = (() => {
-      try {
-        return parseEther(ethAmount || "0");
-      } catch {
-        return 0n;
-      }
-    })();
-    const minDeposit = protocolConfig?.minDeposit ?? 0n;
-    type Line = Omit<OpLine, "label">;
-    const redeems: Array<{
-      termId: Hex;
-      shares: bigint | "max";
-      label: string;
-      line: Line;
-    }> = [];
-    const deposits: Array<{
-      termId: Hex;
-      side: "for" | "against";
-      assets: bigint;
-      label: string;
-      line: Line;
-    }> = [];
-    const skipped: string[] = [];
-    const notes: Record<
-      string,
-      { text: string; kind: "withdraw" | "flip" | "add" }
-    > = {};
-    const fmt = (wei: bigint) =>
-      `${Number(formatUnits(wei, 18))
-        .toFixed(4)
-        .replace(/\.?0+$/, "")} ${currency}`;
-    let withdrawals = 0;
-    let flips = 0;
-
-    for (const item of data) {
-      const label = item.subject;
-      const slider = sliderValues[item.id] || 0;
-      const bps = BigInt(Math.floor(Math.abs(slider) * 100)); // 1% = 100 bps
-      const target = (totalWei * bps) / 10_000n;
-      const targetSide = slider > 0 ? "for" : slider < 0 ? "against" : null;
-      const current = BigInt(item.userPosition ?? "0");
-      const shares = BigInt(item.userShares ?? "0");
-      const currentSide =
-        shares === 0n
-          ? null
-          : item.positionDirection === ClaimPosition.claimAgainst
-            ? "against"
-            : "for";
-      const currentTerm =
-        currentSide === "against" ? item.counterTermId : item.id;
-      const targetTerm =
-        targetSide === "against" ? item.counterTermId : item.id;
-      const noise = current / 100n > minDeposit ? current / 100n : minDeposit;
-
-      if (currentSide && (targetSide === null || target === 0n)) {
-        redeems.push({
-          termId: currentTerm,
-          shares: "max",
-          label,
-          line: {
-            kind: "withdraw",
-            text: `withdraw all ${currentSide.toUpperCase()} (${fmt(current)})`,
-          },
-        });
-        withdrawals++;
-        notes[item.id] = {
-          kind: "withdraw",
-          text: `Pending withdrawal: your whole ${currentSide.toUpperCase()} position (${fmt(current)})`,
-        };
-        continue;
-      }
-      if (!targetSide) continue;
-
-      if (currentSide && currentSide !== targetSide) {
-        redeems.push({
-          termId: currentTerm,
-          shares: "max",
-          label,
-          line: {
-            kind: "flip",
-            text: `withdraw all ${currentSide.toUpperCase()} (${fmt(current)}) to flip`,
-          },
-        });
-        flips++;
-        notes[item.id] = {
-          kind: "flip",
-          text: `Pending flip: withdraw ${fmt(current)} ${currentSide.toUpperCase()}, then stake ${fmt(target)} ${targetSide.toUpperCase()}`,
-        };
-        if (target >= minDeposit)
-          deposits.push({
-            termId: targetTerm,
-            side: targetSide,
-            assets: target,
-            label,
-            line: {
-              kind: "flip",
-              text: `stake ${fmt(target)} ${targetSide.toUpperCase()} to flip`,
-            },
-          });
-        else
-          skipped.push(
-            `${label} (below the ${formatUnits(minDeposit, 18)} ${currency} minimum)`,
-          );
-        continue;
-      }
-
-      const diff = target - current;
-      if (diff > 0n) {
-        if (diff >= minDeposit) {
-          deposits.push({
-            termId: targetTerm,
-            side: targetSide,
-            assets: diff,
-            label,
-            line: {
-              kind: "add",
-              text: `${currentSide ? "add" : "stake"} ${fmt(diff)} ${targetSide.toUpperCase()}`,
-            },
-          });
-          notes[item.id] = {
-            kind: "add",
-            text: `${currentSide ? "Adding" : "Staking"} ${fmt(diff)} ${targetSide.toUpperCase()}${currentSide ? ` (total ${fmt(target)})` : ""}`,
-          };
-        } else if (!currentSide)
-          skipped.push(
-            `${label} (below the ${formatUnits(minDeposit, 18)} ${currency} minimum)`,
-          );
-      } else if (-diff > noise && current > 0n) {
-        // partial withdrawal, in shares proportional to the assets to remove
-        redeems.push({
-          termId: currentTerm,
-          shares: (shares * -diff) / current,
-          label,
-          line: {
-            kind: "withdraw",
-            text: `withdraw ${fmt(-diff)} of ${fmt(current)} ${targetSide.toUpperCase()}`,
-          },
-        });
-        withdrawals++;
-        notes[item.id] = {
-          kind: "withdraw",
-          text: `Pending withdrawal: ${fmt(-diff)} of your ${fmt(current)} ${targetSide.toUpperCase()} position`,
-        };
-      }
-    }
-    return { redeems, deposits, skipped, withdrawals, flips, notes };
-  }, [data, sliderValues, ethAmount, protocolConfig, currency]);
+  const minDeposit = protocolConfig?.minDeposit ?? 0n;
+  // a vote sent in part is compared with what is held now, not with that start
+  const from = isOwnVote && !isUnfinished ? filled?.from : undefined;
+  const plan = useMemo(
+    () =>
+      planVote({
+        items: data,
+        vote: { total: ethAmount, split: sliderValues },
+        from,
+        minDeposit,
+      }),
+    [data, ethAmount, sliderValues, from, minDeposit],
+  );
+  const { isAmountMissing } = plan;
 
   const hasChanges = plan.redeems.length > 0 || plan.deposits.length > 0;
+  const isTooSmall = plan.tooSmall.length > 0;
   const [run, setRun] = useState<OpRun | null>(null);
   const closeRun = useCallback(() => setRun(null), []);
   const running = run?.status === "running";
@@ -564,6 +375,7 @@ export const StakeDistribution = ({
   const canSubmit = needsWallet
     ? true
     : hasChanges &&
+      !isTooSmall &&
       totalAbsoluteValue <= 100 &&
       !isPending &&
       !running &&
@@ -573,8 +385,12 @@ export const StakeDistribution = ({
   const submitLabel = (() => {
     if (needsWallet) return "Connect wallet to vote";
     if (syncing) return "Syncing your new positions…";
+    if (isAmountMissing) return "Enter an amount";
     if (totalAbsoluteValue > 100)
       return `${totalAbsoluteValue}% allocated (max 100%)`;
+    const action = hasPositions ? "Update vote" : "Submit vote";
+    // what holds it back is said beside the button, with the ways out
+    if (isTooSmall) return action;
     if (!hasChanges) return "No changes to submit";
     const parts: string[] = [];
     const newVotes = plan.deposits.length - plan.flips;
@@ -585,7 +401,7 @@ export const StakeDistribution = ({
       parts.push(
         `${plan.withdrawals} withdrawal${plan.withdrawals > 1 ? "s" : ""}`,
       );
-    return `${hasPositions ? "Update vote" : "Submit vote"} (${parts.join(", ")})`;
+    return `${action} (${parts.join(", ")})`;
   })();
 
   const guardedSliderChange = (id: string, value: number) => {
@@ -598,16 +414,14 @@ export const StakeDistribution = ({
       login();
       return;
     }
-    if (!userAddress || !hasChanges || running) return;
+    if (!userAddress || !canSubmit) return;
     // the setup is blocking: a first vote opens it, and cancelling it sends nothing (ADRs 0034, 0072)
     if (questId && setup.status.kind === "read" && !setup.status.setup.ready) {
       setShowSetup(true);
       return;
     }
     setTopUp(null);
-    if (plan.skipped.length > 0) {
-      toast.warning(`Skipped: ${plan.skipped.join(", ")}`);
-    }
+    setUnfinishedBy(userAddress);
 
     // Snapshot the plan: positions refetch while this runs.
     const snapshot = plan;
@@ -731,6 +545,7 @@ export const StakeDistribution = ({
         }
       }
       setRun((prev) => prev && { ...prev, status: "done" });
+      setUnfinishedBy(undefined);
       // Wait until the indexer has the transactions, then re-read everything.
       setSyncing(true);
       try {
@@ -774,8 +589,29 @@ export const StakeDistribution = ({
     sliderSubject.current.next({ id, value: 0 });
   };
 
+  // what is left of the vote without its small stakes. One on a claim held
+  // stays: out of the vote, it would withdraw what is there
+  const small = new Set(plan.tooSmall.map((stake) => stake.id));
+  const rest = Object.entries(sliderValues).filter(([id]) => !small.has(id));
+  const canLeaveOut =
+    plan.tooSmall.every((stake) => !stake.isHeld) &&
+    rest.some(([, share]) => share !== 0);
+  const leaveOut = () => {
+    setSliderValues(Object.fromEntries(rest));
+    setDebouncedSliderValues(Object.fromEntries(rest));
+  };
+
   const operationsPanel = (
     <>
+      {isTooSmall && !isSingle && !needsWallet && !running && !syncing && (
+        <UnderMinimum
+          count={plan.tooSmall.length}
+          minimum={minDeposit}
+          needed={plan.needed}
+          onRaise={() => setEthAmount(formatEther(plan.needed))}
+          onLeaveOut={canLeaveOut ? leaveOut : undefined}
+        />
+      )}
       {run && <PendingOperationsPanel run={run} onClose={closeRun} />}
       {topUp && (
         <KeyTopUp
@@ -797,15 +633,6 @@ export const StakeDistribution = ({
     setSliderValues(
       side ? { [id]: side === ClaimPosition.claimFor ? 100 : -100 } : {},
     );
-  // one claim: the amount follows the stake held, so one that just landed,
-  // less its fee, leaves nothing to add
-  const heldShares = single?.userShares ?? "0";
-  const [seenShares, setSeenShares] = useState(heldShares);
-  if (single && seenShares !== heldShares) {
-    setSeenShares(heldShares);
-    setEthAmount(heldAmount());
-    pick(single.id, single.positionDirection ?? null);
-  }
 
   if (single) {
     const slider = sliderValues[single.id] ?? 0;
@@ -818,16 +645,13 @@ export const StakeDistribution = ({
     const { problem } = parseAmount(ethAmount);
     const [deposit] = plan.deposits;
     const [redeem] = plan.redeems;
-    const isTooSmall = plan.skipped.length > 0;
-    // an amount left empty or too small would read as a withdrawal of it all
     const isBlocked = !!problem || isTooSmall;
     // what the button does: with one claim there is one change at most
     const label = (() => {
       if (needsWallet) return "Connect wallet to stake";
       if (syncing) return "Syncing your stake…";
       if (problem) return "Enter an amount";
-      if (isTooSmall)
-        return `At least ${fmtTrust(protocolConfig?.minDeposit ?? 0n)}`;
+      if (isTooSmall) return `At least ${fmtTrust(plan.needed)}`;
       if (redeem && !deposit) return "Withdraw the difference";
       if (!deposit) return hasPositions ? "No change to make" : "Pick a side";
       const to = deposit.side.toUpperCase();
@@ -867,7 +691,8 @@ export const StakeDistribution = ({
       setSelectedTab={setSelectedTab}
       tabs={tabs}
       ethAmount={ethAmount}
-      setEthAmount={handleAmountChange}
+      setEthAmount={setEthAmount}
+      isAmountMissing={isAmountMissing}
       totalAbsoluteValue={totalAbsoluteValue}
       resetAllSliders={() => resetAllSlidersWithValidation(setSliderValues)}
       sortedItems={paginatedItems}
@@ -885,7 +710,8 @@ export const StakeDistribution = ({
       }}
       canSubmit={canSubmit}
       submitLabel={submitLabel}
-      pendingNotes={running ? {} : plan.notes}
+      // what one's own vote is about to do: nothing for a visitor yet
+      pendingNotes={running || needsWallet ? {} : plan.notes}
       operationsPanel={operationsPanel}
       isSubmitting={running}
       handleSubmit={handleSubmit}

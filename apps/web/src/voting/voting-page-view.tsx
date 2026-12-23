@@ -30,6 +30,7 @@ import { useReorder } from "@/lib/use-reorder";
 import { calculateStakeValue } from "./calculate-stake-value";
 import { ClaimRow } from "./claim-row";
 import { CurrencyToggle } from "./currency-toggle";
+import type { VoteNoteKind, VotePlan } from "./plan-vote";
 import { RedeemStakeModal } from "./redeem-stake-modal";
 import { StakeSlider } from "./stake-slider";
 import {
@@ -56,6 +57,8 @@ interface VotingPageViewProps {
   tabs: { value: string; label: string }[];
   ethAmount: string;
   setEthAmount: (amount: string) => void;
+  /** Shares are set, of a total that can't be read. */
+  isAmountMissing: boolean;
   totalAbsoluteValue: number;
   resetAllSliders: () => void;
   sortedItems: VoteItem[];
@@ -72,11 +75,8 @@ interface VotingPageViewProps {
   submitLabel?: string;
   /** live list of the operations being sent (shown above the button) */
   operationsPanel?: ReactNode;
-  /** per-claim description of the pending change (withdrawal, flip, stake) */
-  pendingNotes?: Record<
-    string,
-    { text: string; kind: "withdraw" | "flip" | "add" }
-  >;
+  /** per-claim description of the pending change (withdrawal, flip, stake), or of a stake too small to send */
+  pendingNotes?: VotePlan["notes"];
   handleSubmit: () => void;
   currentPage: number;
   totalPages: number;
@@ -99,6 +99,7 @@ interface VotingPageViewProps {
 export const VotingPageView = ({
   ethAmount,
   setEthAmount,
+  isAmountMissing,
   totalAbsoluteValue,
   resetAllSliders,
   sortedItems,
@@ -218,6 +219,7 @@ export const VotingPageView = ({
               currency={currency}
               ethAmount={ethAmount}
               setEthAmount={setEthAmount}
+              isAmountMissing={isAmountMissing}
               totalAbsoluteValue={totalAbsoluteValue}
               resetAllSliders={resetAllSliders}
             />
@@ -321,24 +323,17 @@ export const VotingPageView = ({
                                 }
                                 label={item.subject}
                               />
-                              {pendingNotes[item.id] ? (
+                              {pendingNotes[item.id] && (
                                 <div
-                                  className={`mt-1 ml-2 text-sm ${
-                                    pendingNotes[item.id].kind === "add"
-                                      ? "text-muted"
-                                      : "text-warning"
-                                  }`}
+                                  className={cn(
+                                    "mt-1 ml-2 text-sm",
+                                    TAKES_OUT.has(pendingNotes[item.id].kind)
+                                      ? "text-warning"
+                                      : "text-muted",
+                                  )}
                                 >
                                   {pendingNotes[item.id].text}
                                 </div>
-                              ) : (
-                                !!sliderValues[item.id] &&
-                                !item.userPosition && (
-                                  <div className="mt-1 ml-2 text-sm text-muted">
-                                    You are about to stake :{" "}
-                                    {`${((Math.abs(sliderValues[item.id]) / 100) * Number(ethAmount)).toFixed(6)} ${currency} ${sliderValues[item.id] > 0 ? "FOR" : "AGAINST"}`}
-                                  </div>
-                                )
                               )}
                             </>
                           )}
@@ -356,7 +351,9 @@ export const VotingPageView = ({
         {/* the vote and the pages, at the bottom of the screen while the list runs past it */}
         <div
           className={cn(
-            "sticky bottom-0 z-30 space-y-4 bg-linear-to-t from-foundation via-foundation/95 to-transparent p-4",
+            "sticky bottom-0 z-30 space-y-4 bg-foundation p-4",
+            // the cards fade out above it, never behind what it says
+            "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-foundation before:to-transparent",
             readOnly && !hasPages && "hidden",
           )}
         >
@@ -367,7 +364,8 @@ export const VotingPageView = ({
                 size="lg"
                 disabled={!canSubmit || isSubmitting}
                 onClick={handleSubmit}
-                className="w-full max-w-sm sm:w-auto sm:min-w-64"
+                // all it will do is said in full, on two lines if it takes them
+                className="h-auto min-h-11 w-full max-w-sm py-2 text-balance whitespace-normal sm:w-auto sm:max-w-full sm:min-w-64"
               >
                 {isSubmitting
                   ? "Updating…"
@@ -475,6 +473,9 @@ export const VotingPageView = ({
     </div>
   );
 };
+
+/** The pending changes that take a stake out, which stand out from the rest. */
+const TAKES_OUT: ReadonlySet<VoteNoteKind> = new Set(["withdraw", "flip"]);
 
 /** The page sizes the list offers. */
 const ROWS_PER_PAGE = ["10", "20", "50"];

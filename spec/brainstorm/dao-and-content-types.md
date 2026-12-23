@@ -241,6 +241,9 @@ ADR 0153).
   narrow column the panel comes between what the item is and what one does with it.
 - **Staking on one item is a side and an amount** (ADR 0145), on the quest proposal's and the
   person's pages too.
+- **A vote is sent as it is shown, or not at all** (ADR 0154), on one item as on several. The total
+  scales the split and never moves it, and a stake under the minimum says so before anything is
+  signed.
 - **A quest is one page** (ADR 0153), with the sections its stage calls for, and the activity from its
   proposal on. An admin schedules a proposal from its panel.
 - **The browser's tab names the item.**

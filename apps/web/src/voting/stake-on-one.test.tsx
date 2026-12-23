@@ -186,6 +186,24 @@ describe("Staking on one item", () => {
     },
   );
 
+  it("keeps the side and the amount when a switch stops half way", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    depositBatch.mockRejectedValueOnce(new Error("Rejected in the wallet"));
+    const { rerender } = open({ held: { side: "for", wei: 2n * ETHER } });
+    pick("AGAINST");
+    await act(async () => {
+      fireEvent.click(button("Switch to AGAINST"));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    // what was held FOR is out, and nothing is AGAINST yet
+    rerender(page({}, ME));
+    fireEvent.click(button("Stake 2 tTRUST AGAINST"));
+    await waitFor(() => expect(depositBatch).toHaveBeenCalledTimes(2));
+    expect(depositBatch.mock.calls[1][0]).toEqual([
+      { termId: "0xacc", assets: 2n * ETHER },
+    ]);
+  });
+
   it("follows the stake once it landed, so its fee doesn't read as something to add", async () => {
     const { rerender } = open();
     pick("FOR");

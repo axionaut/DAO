@@ -22,7 +22,7 @@ placed, a sentence on what each card is, and the item's title and description a 
   the difference, lowering it withdraws it, and the other side switches.
 - **The button says what it sends**, "Stake 0.5 TRUST FOR", "Add 3 TRUST FOR", "Switch to AGAINST".
 - **An amount left empty, at zero or under the protocol's minimum sends nothing.** In the sliders it
-  reads as a target of zero, which withdraws the whole stake.
+  read as a target of zero, which withdrew the whole stake, until ADR 0154.
 - **The transactions are the ones of the list.** The side is a slider at one of its two ends, so the
   same plan withdraws, then stakes.
 
