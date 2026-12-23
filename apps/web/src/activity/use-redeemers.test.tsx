@@ -95,4 +95,18 @@ describe("useManagers: derives DAs v1..MANAGER_VERSIONS for candidate wallets", 
       manager: expectedV1,
     });
   });
+
+  it("keeps previously derived managers while a new wallet set resolves so live updates do not flash empty", async () => {
+    const { result, rerender } = renderHook(
+      ({ wallets }) => useManagers(wallets),
+      { wrapper: wrapper(), initialProps: { wallets: [OWNER.address] } },
+    );
+    await waitFor(() => expect(result.current).toHaveLength(MANAGER_VERSIONS));
+    rerender({ wallets: [OWNER.address, DELEGATE.address] });
+    // immediately after the key changes, previous managers stay available (no [] flash)
+    expect(result.current.length).toBeGreaterThanOrEqual(MANAGER_VERSIONS);
+    await waitFor(() =>
+      expect(result.current).toHaveLength(MANAGER_VERSIONS * 2),
+    );
+  });
 });

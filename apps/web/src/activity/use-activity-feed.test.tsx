@@ -1,4 +1,5 @@
 import { deriveDelegationAccount } from "@intuition-box/core/delegation/delegation-account";
+import { deriveManagers } from "@intuition-box/core/delegation/manager-attribution";
 import {
   CHAIN,
   DELEGATE,
@@ -129,8 +130,11 @@ describe("useActivityFeed: a delegate’s History lists the votes it cast for ot
     // the History's "Cast for others" chip reads them too (ADR 0024)
     expect(result.current.redeemedTxs).toEqual([REDEEMED]);
     expect(net.logQueries).toHaveLength(1);
+    const expectedManagers = (await deriveManagers(CHAIN, [CHECKSUMMED])).map(
+      (m) => m.manager,
+    );
     expect(net.logQueries[0]).toMatchObject({
-      args: { redeemer: CHECKSUMMED },
+      args: { redeemer: expectedManagers },
       fromBlock: DEPLOY_BLOCK,
     });
     expect(signalSubs()).toHaveLength(1);

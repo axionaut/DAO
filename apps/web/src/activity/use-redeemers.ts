@@ -9,7 +9,7 @@ import {
   type ManagerOf,
 } from "@intuition-box/core/delegation/manager-attribution";
 import { delegationClient } from "@intuition-box/core/delegation/rpc-client";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { getAddress, type Address, type Hex } from "viem";
 
 import {
@@ -68,6 +68,7 @@ export function useManagers(wallets: readonly Address[]): ManagerOf[] {
     queryKey: [...DELEGATION_KEY, "managers", unique],
     queryFn: () => deriveManagers(DELEGATION_CHAIN_ID, unique),
     enabled: unique.length > 0,
+    placeholderData: keepPreviousData,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
