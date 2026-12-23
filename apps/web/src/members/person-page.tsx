@@ -1,87 +1,93 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
 
+import { supportOf } from "@intuition-box/core/dao/support";
 import { INTUITION } from "@intuition-box/core/intuition/network";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@waveso/ui/breadcrumb";
+import type { TripleWithPositions } from "@intuition-box/core/intuition/queries";
+import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 import { buttonVariants } from "@waveso/ui/button";
+import { Skeleton } from "@waveso/ui/skeleton";
 import type { Address } from "viem";
 
+import { ActivityFeed } from "@/activity/activity-feed";
 import { updateDraft } from "@/components/composer-draft";
-import { PageTitle } from "@/components/page-title";
-import { StageBadge } from "@/components/stage-badge";
+import { CopyId } from "@/components/copy-id";
+import {
+  ItemPage,
+  ItemPageSkeleton,
+  ItemProperty,
+  ItemSection,
+} from "@/components/item-page";
+import {
+  ProposedProperties,
+  StageProperty,
+  SupportProperty,
+} from "@/components/item-properties";
 import { useComposerHref } from "@/components/use-composer-href";
-import { DelegateCard } from "@/delegation/delegate-card";
+import { WhenNear } from "@/components/when-near";
+import { useQuestMembers } from "@/quests/standings";
 import { StakeOnOne } from "@/voting/stake-on-one";
 
-import { MEMBER_VIEW } from "./member-view";
 import { useMembershipClaims } from "./members";
+import { PersonReputation } from "./person-reputation";
+import { useAccountNames } from "./use-account-names";
 import { accountOf } from "./use-member-items";
-import { usePeople } from "./use-people";
+import { usePeople, type Person } from "./use-people";
 
 export interface PersonPageProps {
   address: Address;
   userAddress?: string;
 }
 
+const REPUTATION = { id: "what-others-say", title: "What others say" };
+const ACTIVITY = { id: "activity", title: "Activity" };
+const MEMBERSHIP = { id: "membership", title: "Membership" };
+
 /**
- * One person: their card, opened (ADR 0143), then their membership claim to
- * stake on, whether they are a member, nominated, or neither yet.
+ * One person, whether they are a member, nominated, or neither yet (ADR 0143).
+ * On a nomination the question comes first, since it is what there is to
+ * decide. A member's page opens on who they are, and ends with it.
  */
 export function PersonPage({ address, userAddress }: PersonPageProps) {
   const people = usePeople(useMemo(() => [address], [address]));
-  const person = people.of(address);
+  const members = useQuestMembers();
   const claims = useMembershipClaims(userAddress);
   const nominateHref = useComposerHref("member");
-  const claim = claims.data && {
-    ...claims.data,
-    triples: claims.data.triples.filter((t) => accountOf(t) === address),
-  };
-  const isNominated = !person.member && !!claim?.triples.length;
+  // the most staked comes first: someone nominated twice keeps that claim
+  const claim = claims.data?.triples.find((t) => accountOf(t) === address);
 
-  return (
-    <div className="w-full space-y-6 py-6">
-      <PageTitle name={person.name} />
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="sr-only">{person.name}</h1>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link to="/members" />}>
-                Members
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{person.name}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        {isNominated && (
-          <StageBadge
-            stage="proposed"
-            label={MEMBER_VIEW.stages.proposed?.label}
-          />
-        )}
-      </div>
+  // their name and their stage come at once, not one after the other
+  if (claims.isLoading || members.isLoading || people.isNaming)
+    return <ItemPageSkeleton kind="Member" />;
 
-      <ul aria-label="About them">
-        <DelegateCard
-          // one person's card never keeps another's open or closed
-          key={address}
-          {...person}
-          memberCount={people.memberCount}
-          href={`${INTUITION.explorerUrl}/address/${address}`}
-          defaultOpen
+  const person = people.of(address);
+  const isNominated = !person.member && !!claim;
+  const isUnknown = !person.member && !claim && !claims.error;
+
+  const reputation = (
+    <ItemSection key={REPUTATION.id} {...REPUTATION}>
+      <PersonReputation
+        reputation={person.reputation}
+        isLoading={people.isLoading}
+      />
+    </ItemSection>
+  );
+  // its heading says whether it is live, so it is the feed's own
+  const activity = (
+    <div key={ACTIVITY.id} id={ACTIVITY.id} className="scroll-mt-6">
+      <WhenNear fallback={<Skeleton className="h-72 rounded-lg" />}>
+        <ActivityFeed
+          account={address}
+          isOwn={false}
+          title={ACTIVITY.title}
+          compact
+          preview={10}
         />
-      </ul>
-
+      </WhenNear>
+    </div>
+  );
+  const membership = !isUnknown && (
+    <div key={MEMBERSHIP.id} id={MEMBERSHIP.id} className="scroll-mt-6">
       <StakeOnOne
         title={
           person.member
@@ -89,28 +95,11 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
             : "Should they be a member?"
         }
         intro="Stake FOR if you think so, AGAINST if not. An approver decides, and the stakes show what the community wants."
-        claims={claim}
-        isLoading={claims.isLoading}
-        missing={
-          claims.error ? (
-            "The stakes couldn’t be loaded. Check your connection and refresh the page."
-          ) : (
-            <>
-              <p>No one has nominated them yet.</p>
-              {/* the composer opens with them in it */}
-              <Link
-                to={nominateHref}
-                onClick={() => updateDraft({ account: address })}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "mt-4",
-                })}
-              >
-                Nominate them
-              </Link>
-            </>
-          )
+        claims={
+          claims.data && { ...claims.data, triples: claim ? [claim] : [] }
         }
+        isLoading={false}
+        missing="The stakes couldn’t be loaded. Check your connection and refresh the page."
         compare={
           person.member
             ? { href: "/members?stage=live", label: "See every member" }
@@ -122,5 +111,128 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
         userAddress={userAddress}
       />
     </div>
+  );
+
+  return (
+    <ItemPage
+      page={{ href: "/members", label: "Members" }}
+      title={person.name}
+      avatar={
+        <AccountAvatar address={address} size="lg" member={person.member} />
+      }
+      description={
+        isUnknown ? "No one has nominated them as a member yet." : undefined
+      }
+      actions={
+        isUnknown && (
+          // the composer opens with them in it
+          <Link
+            to={nominateHref}
+            onClick={() => updateDraft({ account: address })}
+            className={buttonVariants()}
+          >
+            Nominate them
+          </Link>
+        )
+      }
+      properties={
+        <PersonProperties
+          person={person}
+          claim={claim}
+          isUnknown={isUnknown}
+          isLoading={people.isLoading}
+        />
+      }
+      sections={
+        isUnknown
+          ? [REPUTATION, ACTIVITY]
+          : isNominated
+            ? [MEMBERSHIP, REPUTATION, ACTIVITY]
+            : [REPUTATION, ACTIVITY, MEMBERSHIP]
+      }
+    >
+      {isNominated
+        ? [membership, reputation, activity]
+        : [reputation, activity, membership]}
+    </ItemPage>
+  );
+}
+
+interface PersonPropertiesProps {
+  person: Person;
+  /** The claim that they are a member; none when no one nominated them. */
+  claim?: TripleWithPositions;
+  isUnknown: boolean;
+  /** Whether their votes and the voices they carry are still being read. */
+  isLoading: boolean;
+}
+
+/** Where they stand as a member, and what they do in the DAO. */
+function PersonProperties({
+  person,
+  claim,
+  isUnknown,
+  isLoading,
+}: PersonPropertiesProps) {
+  const { nameOf } = useAccountNames([claim?.creator_id]);
+  const { quests, reputation } = person;
+  const { carried } = reputation;
+  return (
+    <>
+      {person.member ? (
+        <StageProperty stage="live" label="Member" />
+      ) : isUnknown ? (
+        <ItemProperty label="Stage">Not nominated</ItemProperty>
+      ) : (
+        claim && <StageProperty stage="proposed" label="Nominated" />
+      )}
+      {claim && (
+        <>
+          <SupportProperty support={supportOf(claim)} />
+          <ProposedProperties
+            verb="Nominated"
+            by={claim.creator_id}
+            name={
+              // worth knowing when one weighs a nomination
+              claim.creator_id === person.account
+                ? "Themselves"
+                : nameOf(claim.creator_id)
+            }
+            at={claim.created_at}
+          />
+        </>
+      )}
+      <ItemProperty label="Quests">
+        {isLoading ? (
+          <Skeleton className="h-4 w-20 rounded-sm" />
+        ) : quests === 0 ? (
+          "No vote yet"
+        ) : (
+          `Voted on ${quests}`
+        )}
+      </ItemProperty>
+      {/* a network without delegation has none to read */}
+      {carried && (
+        <ItemProperty label="Voices">
+          {carried.voices === 0 ? "Carries none" : `Carries ${carried.voices}`}
+          {carried.members > 0 && (
+            <span className="block text-muted">
+              {carried.members} from members
+            </span>
+          )}
+        </ItemProperty>
+      )}
+      <ItemProperty label="Address">
+        <CopyId value={person.account} what="their address" />
+        <a
+          href={`${INTUITION.explorerUrl}/address/${person.account}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-0.5 block text-muted underline-offset-4 hover:text-contrast hover:underline"
+        >
+          See it on the explorer
+        </a>
+      </ItemProperty>
+    </>
   );
 }

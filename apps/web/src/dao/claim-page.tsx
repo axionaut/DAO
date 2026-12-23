@@ -1,19 +1,18 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 
 import type { DaoClaimKind } from "@intuition-box/core/dao/claims";
-import { STAGE_LABEL } from "@intuition-box/core/dao/stage";
 import type { GetTriplesWithPositionsData } from "@intuition-box/core/intuition/queries";
-import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 
 import {
   ItemPage,
   ItemPageSkeleton,
-  ItemProperty,
   MissingItem,
 } from "@/components/item-page";
-import { StageIcon } from "@/components/stage-icon";
-import { SupportBar } from "@/components/support-bar";
+import {
+  ProposedProperties,
+  StageProperty,
+  SupportProperty,
+} from "@/components/item-properties";
 import { useAccountNames } from "@/members/use-account-names";
 import { StakeOnOne } from "@/voting/stake-on-one";
 
@@ -57,7 +56,6 @@ export function ClaimPage({
       />
     );
 
-  const backers = item.support?.backers ?? 0;
   return (
     <ItemPage
       page={words.page}
@@ -65,37 +63,14 @@ export function ClaimPage({
       description={item.description}
       properties={
         <>
-          <ItemProperty label="Stage">
-            <span className="flex items-center gap-2">
-              <StageIcon stage={item.stage} />
-              {STAGE_LABEL[item.stage]}
-            </span>
-          </ItemProperty>
-          <ItemProperty label="Support">
-            <SupportBar support={item.support} />
-            {backers > 0 && (
-              <span className="block text-muted">
-                From {backers} {backers === 1 ? "account" : "accounts"}
-              </span>
-            )}
-          </ItemProperty>
+          <StageProperty stage={item.stage} />
+          <SupportProperty support={item.support} />
           {properties}
-          <ItemProperty label="Proposed by">
-            <Link
-              to={`/members/${item.proposer}`}
-              className="inline-flex max-w-full items-center gap-2 underline-offset-4 hover:underline"
-            >
-              <AccountAvatar address={item.proposer} size="inline" />
-              <span className="truncate">{nameOf(item.proposer)}</span>
-            </Link>
-          </ItemProperty>
-          <ItemProperty label="Proposed on">
-            {new Date(item.createdAt).toLocaleDateString(undefined, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </ItemProperty>
+          <ProposedProperties
+            by={item.proposer}
+            name={nameOf(item.proposer)}
+            at={item.createdAt}
+          />
         </>
       }
     >

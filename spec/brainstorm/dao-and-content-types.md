@@ -208,7 +208,8 @@ One list engine shows every content type, the way Linear shows every issue.
   Members where a quest is Live. It also gives its stages, what comes first in each, and what
   stands before a title, a face here.
 - **A person has a page**, `/members/<address>`, the first item page of a content type other than
-  quests. It holds their card, opened, and the staking on their membership.
+  quests. It holds what others say of them, what they did on quests, and the staking on their
+  membership.
 - **The values and the budget lines are on it** (2026-12-23, ADR 0144), at `/values` and in the last
   part of `/budget`. They have one stage, so there is none to pick. A row says what its item means
   under its name. A value shows the members' vote beside everyone's stakes, and can be ordered by
@@ -246,9 +247,11 @@ ADR 0153).
   signed.
 - **A quest is one page** (ADR 0153), with the sections its stage calls for, and the activity from its
   proposal on. An admin schedules a proposal from its panel.
+- **A person is on the same layout** (ADR 0143), with the question first on a nomination and last on a
+  member. The names on it lead to other people's pages.
 - **The browser's tab names the item.**
-- **Not yet.** The activity of a value, a budget line and a membership. The person on the same layout.
-  The scheduling in the page itself, so that it leaves the menu.
+- **Not yet.** The activity of a value, a budget line and a membership. The scheduling in the page
+  itself, so that it leaves the menu.
 
 ## The command menu
 

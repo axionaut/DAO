@@ -437,14 +437,16 @@ function ActivityRow({
  * Live activity feed (submissions, votes, withdrawals). The delegated votes
  * of one transaction show as one cast block (ADR 0020, 0024, 0025).
  * - `questId`: only that quest, from its proposal on; omit for every quest
- * - `account`: only that wallet's activity, its History, where chips filter
- *   the list by role (All, My votes, Cast for others, Cast for me)
+ * - `account`: only that wallet's activity. For the visitor's own, its
+ *   History, chips filter the list by role (All, My votes, Cast for others,
+ *   Cast for me)
  * - `compact`: a part of a page, under a heading of its size
  * - `preview`: how many rows show before one asks for the rest
  */
 export function ActivityFeed({
   questId,
   account,
+  isOwn = !!account,
   limit = 50,
   compact = false,
   preview,
@@ -452,6 +454,8 @@ export function ActivityFeed({
 }: {
   questId?: string;
   account?: string;
+  /** false on the page of someone else, by their `account` */
+  isOwn?: boolean;
   limit?: number;
   compact?: boolean;
   preview?: number;
@@ -514,10 +518,12 @@ export function ActivityFeed({
         </p>
       ) : (
         <>
-          {account && <HistoryChips value={filter} onChange={setFilter} />}
+          {isOwn && <HistoryChips value={filter} onChange={setFilter} />}
           {shown.length === 0 ? (
             <p className={EMPTY}>
-              {HISTORY_FILTERS.find((f) => f.value === filter)?.empty}
+              {isOwn
+                ? HISTORY_FILTERS.find((f) => f.value === filter)?.empty
+                : "Nothing on a quest yet. Their votes, entries and proposals will appear here."}
             </p>
           ) : (
             <ol

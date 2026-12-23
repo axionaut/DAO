@@ -246,7 +246,12 @@ describe("History: the empty states of All and My votes (ADR 0024)", () => {
   });
 });
 
-const renderFeed = (props: { title: string; questId?: string }) => {
+const renderFeed = (props: {
+  title: string;
+  questId?: string;
+  account?: string;
+  isOwn?: boolean;
+}) => {
   const Wrapper = wrapper();
   return render(
     <Wrapper>
@@ -254,6 +259,20 @@ const renderFeed = (props: { title: string; questId?: string }) => {
     </Wrapper>,
   );
 };
+
+describe("the activity on someone else's page (ADR 0143)", () => {
+  it("speaks of them, with none of the visitor's own filters", async () => {
+    rows.signals = [];
+    renderFeed({ title: "Activity", account: OWNER_B.id, isOwn: false });
+    expect(
+      await screen.findByText(/^Nothing on a quest yet\. Their/),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("group", { name: "Filter the History" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "My votes" })).toBeNull();
+  });
+});
 
 describe("the Activity feeds: one block per delegated cast, no chips (ADR 0025)", () => {
   it("shows the global feed the cast as one block in its quest, beside the own vote", async () => {

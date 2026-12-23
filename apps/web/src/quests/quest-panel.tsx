@@ -1,19 +1,21 @@
 import { Link } from "react-router";
 
-import { STAGE_LABEL, type Stage } from "@intuition-box/core/dao/stage";
+import type { Stage } from "@intuition-box/core/dao/stage";
 import type { AtomFull } from "@intuition-box/core/intuition/queries";
 import {
   BEST_OF,
   QUEST_COLLECTION,
 } from "@intuition-box/core/quests/constants";
-import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 
 import { CopyId } from "@/components/copy-id";
 import { ItemProperty } from "@/components/item-page";
-import { StageIcon } from "@/components/stage-icon";
-import { SupportBar } from "@/components/support-bar";
+import {
+  ProposedProperties,
+  StageProperty,
+  SupportProperty,
+} from "@/components/item-properties";
 import { relativeTime } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
 import { useAccountNames } from "@/members/use-account-names";
@@ -81,18 +83,12 @@ export function QuestPanel({
   const isScheduled = stage !== "proposed" && !!start && !!end;
   return (
     <>
-      <ItemProperty label="Stage">
-        <span className="flex items-center gap-2">
-          <StageIcon stage={stage} />
-          {STAGE_LABEL[stage]}
-        </span>
+      <StageProperty stage={stage}>
         {/* who may vote now: the delegates' window exists for quests dated by timestamps only (ADR 0002) */}
         {stage === "live" && timeZone === "UTC" && start && end && (
-          <span className="mt-0.5 block text-muted">
-            <QuestPhaseNote start={start} end={end} />
-          </span>
+          <QuestPhaseNote start={start} end={end} />
         )}
-      </ItemProperty>
+      </StageProperty>
       {isScheduled && (
         <ItemProperty label="Dates">
           <Dates stage={stage} start={start} end={end} timeZone={timeZone} />
@@ -127,20 +123,13 @@ export function QuestPanel({
           )}
         </ItemProperty>
       )}
-      <ItemProperty label="Proposed by">
-        <Link
-          to={`/members/${proposer}`}
-          className="inline-flex max-w-full items-center gap-2 underline-offset-4 hover:underline"
-        >
-          <AccountAvatar address={proposer} size="inline" />
-          <span className="truncate">{nameOf(proposer)}</span>
-        </Link>
-      </ItemProperty>
-      <ItemProperty label="Proposed on">
-        {formatDay(new Date(proposedAt))}
-      </ItemProperty>
+      <ProposedProperties
+        by={proposer}
+        name={nameOf(proposer)}
+        at={proposedAt}
+      />
       <ItemProperty label="Quest ID">
-        <CopyId value={quest.term_id} noun="quest" />
+        <CopyId value={quest.term_id} what="the quest’s ID" />
       </ItemProperty>
       {stage === "proposed" && <ScheduleLink questId={quest.term_id} />}
     </>
@@ -207,17 +196,10 @@ function Support({
   questId: string;
   userAddress?: string;
 }) {
-  const support = useQuestSupport(userAddress).supportOf(questId);
-  const backers = support?.backers ?? 0;
   return (
-    <ItemProperty label="Support">
-      <SupportBar support={support} />
-      {backers > 0 && (
-        <span className="block text-muted">
-          From {backers} {backers === 1 ? "account" : "accounts"}
-        </span>
-      )}
-    </ItemProperty>
+    <SupportProperty
+      support={useQuestSupport(userAddress).supportOf(questId)}
+    />
   );
 }
 

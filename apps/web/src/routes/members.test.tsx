@@ -22,24 +22,30 @@ vi.mock("@/lib/auth.server", () => ({
 vi.mock("@/quests/standings", () => ({
   useQuestMembers: () => ({ members: [M1, M2], isLoading: false, error: null }),
 }));
-vi.mock("@/delegation/use-attester-names", () => ({
-  useAttesterNames: () => (a: string) => a,
+const claimOf = (account: Address, creator = M1) => ({
+  created_at: "2026-12-05T12:00:00Z",
+  creator_id: creator,
+  subject: { data: account },
+  term: { vaults: [] },
+  counter_term: { vaults: [] },
+  positions: [],
+  counter_positions: [],
+});
+const claims = vi.fn<() => object>();
+vi.mock("@/members/members", () => ({ useMembershipClaims: () => claims() }));
+vi.mock("@/activity/activity-feed", () => ({
+  ActivityFeed: ({ title, account }: { title: string; account: string }) => (
+    <section>
+      <h2>{title}</h2>
+      <p>What {account} did</p>
+    </section>
+  ),
 }));
-vi.mock("@/members/members", () => ({
-  useMembershipClaims: () => ({
-    data: {
-      triples: [M1, M2, NOMINEE].map((account) => ({
-        created_at: "2026-12-05T00:00:00Z",
-        creator_id: M1,
-        subject: { data: account },
-        term: { vaults: [] },
-        counter_term: { vaults: [] },
-        positions: [],
-        counter_positions: [],
-      })),
-    },
+vi.mock("@/members/use-account-names", () => ({
+  useAccountNames: () => ({
+    nameOf: (a: string) => NAMES[a] ?? a,
+    hasName: (a: string) => a in NAMES,
     isLoading: false,
-    error: null,
   }),
 }));
 // the claims it is given, by account: staking is tested where it lives
@@ -104,7 +110,18 @@ const Stub = createRoutesStub([
 ]);
 const open = (at: string) => render(<Stub initialEntries={[at]} />);
 
-beforeEach(() => clearDraft(["account"]));
+/** The page's parts, in the order they come. */
+const parts = () =>
+  screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+beforeEach(() => {
+  clearDraft(["account"]);
+  claims.mockReturnValue({
+    data: { triples: [claimOf(M1), claimOf(M2), claimOf(NOMINEE)] },
+    isLoading: false,
+    error: null,
+  });
+});
 
 describe("Members, on the view", () => {
   it("lists the members, then the people nominated, each with what their card leads with (ADR 0143)", async () => {
@@ -137,25 +154,62 @@ describe("Members, on the view", () => {
 });
 
 describe("One person", () => {
-  it("opens their card, and the stakes on their membership alone", async () => {
+  it("opens on who a member is, and ends with the stakes on their membership alone", async () => {
     open(`/members/${M1.toLowerCase()}`);
     expect(
       await screen.findByRole("heading", { level: 1, name: "one.box" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Collapse" })).toBeTruthy();
-    expect(screen.getByText("Should they stay a member?")).toBeTruthy();
+    expect(parts()).toEqual([
+      "What others say",
+      "Activity",
+      "Should they stay a member?",
+    ]);
+    expect(screen.getByText("Member")).toBeTruthy();
+    expect(screen.getByText("Voted on 4")).toBeTruthy();
+    expect(screen.getByText(`What ${M1} did`)).toBeTruthy();
     expect(screen.getByText(`Staking on ${M1}`)).toBeTruthy();
   });
 
-  it("says who is nominated", async () => {
+  it("asks the question first of someone nominated, and says by whom", async () => {
     open(`/members/${NOMINEE}`);
     expect(await screen.findByText("Nominated")).toBeTruthy();
-    expect(screen.getByText("Should they be a member?")).toBeTruthy();
+    expect(parts()).toEqual([
+      "Should they be a member?",
+      "What others say",
+      "Activity",
+    ]);
+    const nominator = screen.getAllByRole("link", { name: "one.box" })[0];
+    expect(nominator.getAttribute("href")).toBe(`/members/${M1}`);
+    expect(screen.getByText("Dec 5, 2026")).toBeTruthy();
+  });
+
+  it("says when someone nominated themselves", async () => {
+    claims.mockReturnValue({
+      data: { triples: [claimOf(NOMINEE, NOMINEE)] },
+      isLoading: false,
+      error: null,
+    });
+    open(`/members/${NOMINEE}`);
+    expect(await screen.findByText("Themselves")).toBeTruthy();
+  });
+
+  it("doesn't take claims it couldn't read for no nomination", async () => {
+    claims.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("Too many requests"),
+    });
+    open(`/members/${STRANGER}`);
+    expect(
+      await screen.findByText(/The stakes couldn’t be loaded/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Nominate them" })).toBeNull();
   });
 
   it("opens the composer with someone nobody nominated yet", async () => {
     open(`/members/${STRANGER}`);
     const link = await screen.findByRole("link", { name: "Nominate them" });
+    expect(parts()).toEqual(["What others say", "Activity"]);
     expect(link.getAttribute("href")).toBe(`/members/${STRANGER}?new=member`);
     fireEvent.click(link);
     expect(localStorage.getItem("quest:composer:draft")).toContain(STRANGER);

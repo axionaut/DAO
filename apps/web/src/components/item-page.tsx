@@ -21,6 +21,8 @@ export interface ItemPageProps {
   /** The page its view is on, for the way back. */
   page: { href: string; label: string };
   title: string;
+  /** What stands for it beside its title, an account's face. */
+  avatar?: ReactNode;
   description?: string;
   /** Its own picture, above its title. */
   cover?: string;
@@ -42,6 +44,7 @@ export interface ItemPageProps {
 export function ItemPage({
   page,
   title,
+  avatar,
   description,
   cover,
   actions,
@@ -78,9 +81,12 @@ export function ItemPage({
               className="mb-6 aspect-3/1 w-full rounded-lg object-cover"
             />
           )}
-          <h1 className="text-3xl font-semibold tracking-tight text-contrast">
-            {title}
-          </h1>
+          <div className="flex items-center gap-4">
+            {avatar}
+            <h1 className="min-w-0 text-3xl font-semibold tracking-tight text-contrast">
+              {title}
+            </h1>
+          </div>
           {description && (
             <p className="mt-2 max-w-prose text-base leading-relaxed text-pretty whitespace-pre-line text-muted">
               {description}

@@ -65,6 +65,8 @@ export function usePeople(accounts: readonly Address[]) {
     of,
     named,
     memberCount: members.length,
+    /** Whether the Intuition names are still being read. */
+    isNaming: names.isLoading,
     /** Whether the votes or what others say are still being read. */
     isLoading: loadingVotes || reputation.isLoading,
   };

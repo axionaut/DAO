@@ -35,27 +35,6 @@ const reputation = {
 };
 
 describe("DelegateCard outside the onboarding (ADR 0084)", () => {
-  it("starts opened where the person is the page's subject", () => {
-    render(
-      <ul>
-        <DelegateCard
-          account={A}
-          name="zet.box"
-          member
-          quests={1}
-          reputation={reputation}
-          memberCount={3}
-          defaultOpen
-        />
-      </ul>,
-    );
-    expect(
-      screen
-        .getByRole("button", { name: "Collapse" })
-        .getAttribute("aria-expanded"),
-    ).toBe("true");
-  });
-
   it("shows the person and its Atlas stats with nothing to choose", () => {
     render(
       <ul>

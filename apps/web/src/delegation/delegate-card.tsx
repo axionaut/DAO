@@ -99,7 +99,6 @@ export function DelegateCard({
   onToggle,
   badge = "Member",
   href,
-  defaultOpen = false,
   children,
 }: {
   account: Address;
@@ -118,12 +117,10 @@ export function DelegateCard({
   badge?: string;
   /** Where the address line links to (an explorer page), on a card with nothing to choose. */
   href?: string;
-  /** Expanded from the start, where the person is the page's subject. */
-  defaultOpen?: boolean;
   /** What the page shows under the person, above the footer. */
   children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const detailsId = useId();
   const { carried, atlas } = reputation;
   const attested = isAttested(atlas);

@@ -5,14 +5,14 @@ import { toast } from "@waveso/ui/toast";
 import { shortAddress } from "./account";
 
 export interface CopyIdProps {
-  /** A term ID, shown short. */
+  /** A term ID or an address, shown short. */
   value: string;
-  /** What it is the ID of, "quest". */
-  noun: string;
+  /** What it is, "the quest’s ID". */
+  what: string;
 }
 
 /** An ID one copies in full by pressing it. */
-export function CopyId({ value, noun }: CopyIdProps) {
+export function CopyId({ value, what }: CopyIdProps) {
   const [isCopied, setIsCopied] = useState(false);
   useEffect(() => {
     if (!isCopied) return;
@@ -25,14 +25,14 @@ export function CopyId({ value, noun }: CopyIdProps) {
       setIsCopied(true);
     } catch {
       // the browser keeps the clipboard to itself, or the page isn't secure
-      toast.error("The ID couldn’t be copied");
+      toast.error("It couldn’t be copied");
     }
   };
   return (
     <button
       type="button"
       onClick={() => void handleCopy()}
-      aria-label={isCopied ? "Copied" : `Copy the ${noun}’s ID`}
+      aria-label={isCopied ? "Copied" : `Copy ${what}`}
       className="group inline-flex items-center gap-2 rounded-sm font-mono focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
     >
       {shortAddress(value)}

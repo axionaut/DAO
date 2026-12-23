@@ -59,5 +59,6 @@ export function useAccountNames(
     nameOf,
     hasName: (address: string) =>
       isAddress(address) && names.has(getAddress(address)),
+    isLoading: query.isLoading,
   };
 }
