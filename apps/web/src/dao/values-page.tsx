@@ -12,6 +12,7 @@ import { CLAIM_VIEW, itemOf } from "./claim-view";
 import { claimHref, CLAIM_WORDS } from "./claim-words";
 import { MemberShare } from "./member-share";
 import { useValues } from "./use-claim-items";
+import { ValuePage } from "./value-page";
 
 /** Weighing the values against each other. */
 const STAKES = {
@@ -67,6 +68,7 @@ export function ValuesPage({ userAddress }: ValuesPageProps) {
             isLoading={isLoading}
             me={userAddress}
             href={(value) => claimHref("value", value.id)}
+            peek={(id) => <ValuePage id={id} userAddress={userAddress} />}
             properties={(value) => (
               <>
                 {hasMembersVote && (

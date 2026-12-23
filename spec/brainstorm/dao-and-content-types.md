@@ -214,9 +214,12 @@ One list engine shows every content type, the way Linear shows every issue.
   part of `/budget`. They have one stage, so there is none to pick. A row says what its item means
   under its name. A value shows the members' vote beside everyone's stakes, and can be ordered by
   it. A budget line shows the dollars its support asks for.
+- **Space peeks at an item** (2026-12-23, ADR 0173), whose page shows in a panel beside the list or the
+  board. It works for every content type, and shows what the list has read already, so `J` and `K` go
+  through the proposals as fast as one reads.
 - **Not yet.** Filters by proposer's name and by my votes. The members' vote on the proposals and the
-  nominations, where a member's old stakes on quests that ended would count too. The peek, which
-  shows the item page in a panel, so it comes with it (phase 5). The views across content types.
+  nominations, where a member's old stakes on quests that ended would count too. The views across
+  content types.
 
 ## The item page
 

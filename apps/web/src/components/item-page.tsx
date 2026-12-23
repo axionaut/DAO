@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type Ref } from "react";
 import { Link } from "react-router";
 
 import {
@@ -15,6 +15,7 @@ import { useArrival } from "@/lib/use-arrival";
 
 import { ButtonLink } from "./button-link";
 import { PageTitle } from "./page-title";
+import { useIsPeek } from "./peek-context";
 import { ViewNote } from "./view";
 
 export interface ItemPageProps {
@@ -41,27 +42,21 @@ export interface ItemPageProps {
 /**
  * An item's own page, laid out as Linear's: what it is, then what one does
  * with it, and its properties in a panel beside them, which stays in view. On
- * a narrow column the properties come between the two.
+ * a narrow column the properties come between the two. In the peek it is the
+ * same without what is a page's, the way back and the browser tab's title.
  */
-export function ItemPage({
-  page,
-  title,
-  avatar,
-  description,
-  cover,
-  actions,
-  properties,
-  decision,
-  sections = [],
-  children,
-}: ItemPageProps) {
-  const body = useRef<HTMLDivElement>(null);
-  useArrival(body);
+export function ItemPage(item: ItemPageProps) {
+  return useIsPeek() ? <ItemBody {...item} /> : <FullPage {...item} />;
+}
 
+function FullPage(item: ItemPageProps) {
+  const { page, title } = item;
+  const content = useRef<HTMLDivElement>(null);
+  useArrival(content);
   return (
     <div className="w-full py-6">
       <PageTitle name={title} />
-      <Breadcrumb>
+      <Breadcrumb className="mb-6">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink render={<Link to={page.href} />}>
@@ -74,63 +69,90 @@ export function ItemPage({
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      {/* the second row takes what the panel is taller by, so nothing opens under the description */}
-      <div className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:grid-rows-[auto_1fr] @4xl:gap-x-10">
-        <header>
-          {cover && (
-            <img
-              src={cover}
-              alt=""
-              className="mb-6 aspect-3/1 w-full rounded-lg object-cover"
-            />
-          )}
-          <div className="flex items-center gap-4">
-            {avatar}
-            <h1 className="min-w-0 text-3xl font-semibold tracking-tight text-contrast">
-              {title}
-            </h1>
-          </div>
-          {description && (
-            <p className="mt-2 max-w-prose text-base leading-relaxed text-pretty whitespace-pre-line text-muted">
-              {description}
-            </p>
-          )}
-          {actions && (
-            <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
-              {actions}
-            </div>
-          )}
-        </header>
-        <aside
-          aria-label="Properties"
-          className="space-y-4 @4xl:sticky @4xl:top-6 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1 @4xl:self-start"
-        >
-          <div className="space-y-4 rounded-lg bg-secondary/50 p-4 text-sm">
-            <dl className="space-y-3">{properties}</dl>
-            {decision}
-          </div>
-          {/* two sections are both in sight */}
-          {sections.length > 2 && (
-            <nav aria-label="On this page" className="px-4 text-sm">
-              <ul className="space-y-1">
-                {sections.map((section) => (
-                  <li key={section.id}>
-                    <Link
-                      to={`#${section.id}`}
-                      className="-mx-2 block rounded-md px-2 py-1 text-muted motion-color hover:bg-highlighted hover:text-contrast focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
-                    >
-                      {section.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-        </aside>
-        {/* what is inside lays out by this column's width, not the page's */}
-        <div ref={body} className="@container min-w-0 space-y-12">
-          {children}
+      <ItemBody {...item} contentRef={content} />
+    </div>
+  );
+}
+
+interface ItemBodyProps extends ItemPageProps {
+  contentRef?: Ref<HTMLDivElement>;
+}
+
+/** The item itself, on its page or in the peek. */
+function ItemBody({
+  title,
+  avatar,
+  description,
+  cover,
+  actions,
+  properties,
+  decision,
+  sections = [],
+  children,
+  contentRef,
+}: ItemBodyProps) {
+  const isPeek = useIsPeek();
+  // the page behind the peek has its own
+  const Heading = isPeek ? "h2" : "h1";
+  return (
+    // the second row takes what the panel is taller by, so nothing opens under the description
+    <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:grid-rows-[auto_1fr] @4xl:gap-x-10">
+      <header>
+        {cover && (
+          <img
+            src={cover}
+            alt=""
+            className="mb-6 aspect-3/1 w-full rounded-lg object-cover"
+          />
+        )}
+        <div className="flex items-center gap-4">
+          {avatar}
+          <Heading
+            className={`min-w-0 font-semibold tracking-tight text-contrast ${isPeek ? "text-2xl" : "text-3xl"}`}
+          >
+            {title}
+          </Heading>
         </div>
+        {description && (
+          <p className="mt-2 max-w-prose text-base leading-relaxed text-pretty whitespace-pre-line text-muted">
+            {description}
+          </p>
+        )}
+        {actions && (
+          <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
+            {actions}
+          </div>
+        )}
+      </header>
+      <aside
+        aria-label="Properties"
+        className="space-y-4 @4xl:sticky @4xl:top-6 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1 @4xl:self-start"
+      >
+        <div className="space-y-4 rounded-lg bg-secondary/50 p-4 text-sm">
+          <dl className="space-y-3">{properties}</dl>
+          {decision}
+        </div>
+        {/* two sections are both in sight, and the peek has the page for the rest */}
+        {!isPeek && sections.length > 2 && (
+          <nav aria-label="On this page" className="px-4 text-sm">
+            <ul className="space-y-1">
+              {sections.map((section) => (
+                <li key={section.id}>
+                  <Link
+                    to={`#${section.id}`}
+                    className="-mx-2 block rounded-md px-2 py-1 text-muted motion-color hover:bg-highlighted hover:text-contrast focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
+                  >
+                    {section.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </aside>
+      {/* what is inside lays out by this column's width, not the page's */}
+      <div ref={contentRef} className="@container min-w-0 space-y-12">
+        {children}
       </div>
     </div>
   );
@@ -143,18 +165,22 @@ export interface ItemPageSkeletonProps {
 
 /** The page's shape while its item is read. */
 export function ItemPageSkeleton({ kind }: ItemPageSkeletonProps) {
+  const body = (
+    <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-10">
+      <div className="space-y-3">
+        <Skeleton className="h-9 w-80 max-w-full rounded-md" />
+        <Skeleton className="h-12 max-w-prose rounded-md" />
+      </div>
+      <Skeleton className="h-56 rounded-lg @4xl:row-span-2" />
+      <Skeleton className="h-72 rounded-lg" />
+    </div>
+  );
+  if (useIsPeek()) return body;
   return (
     <div className="w-full py-6">
       <PageTitle name={kind} />
-      <Skeleton className="h-5 w-40 rounded-sm" />
-      <div className="mt-6 grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-10">
-        <div className="space-y-3">
-          <Skeleton className="h-9 w-80 max-w-full rounded-md" />
-          <Skeleton className="h-12 max-w-prose rounded-md" />
-        </div>
-        <Skeleton className="h-56 rounded-lg @4xl:row-span-2" />
-        <Skeleton className="h-72 rounded-lg" />
-      </div>
+      <Skeleton className="mb-6 h-5 w-40 rounded-sm" />
+      {body}
     </div>
   );
 }

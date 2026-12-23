@@ -8,6 +8,7 @@ import { ViewNote } from "@/components/view";
 import { useAccountNames } from "@/members/use-account-names";
 import { StakeView } from "@/voting/stake-view";
 
+import { QuestPage } from "./quest-page";
 import { QuestProperties } from "./quest-properties";
 import { QUEST_VIEW, type QuestItem } from "./quest-view";
 import { PROPOSAL_CLAIM, useQuestSupport } from "./use-quest-support";
@@ -65,6 +66,7 @@ export function QuestsPage({ userAddress }: QuestsPageProps) {
             isLoading={isLoading}
             me={userAddress}
             href={(quest) => `/quests/${quest.id}`}
+            peek={(id) => <QuestPage id={id} userAddress={userAddress} />}
             properties={(quest) => (
               <QuestProperties
                 quest={quest}

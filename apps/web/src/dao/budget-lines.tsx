@@ -6,6 +6,7 @@ import { ViewNote } from "@/components/view";
 import { useAccountNames } from "@/members/use-account-names";
 import { StakeView } from "@/voting/stake-view";
 
+import { BudgetLinePage } from "./budget-line-page";
 import { CLAIM_VIEW, itemOf } from "./claim-view";
 import { claimHref, CLAIM_WORDS } from "./claim-words";
 import { SignalAmount } from "./signal-amount";
@@ -44,6 +45,7 @@ export function BudgetLines({ userAddress }: BudgetLinesProps) {
       isLoading={isLoading}
       me={userAddress}
       href={(line) => claimHref("budgetLine", line.id)}
+      peek={(id) => <BudgetLinePage id={id} userAddress={userAddress} />}
       properties={(line) => (
         <>
           <SignalAmount signal={line.signal} />

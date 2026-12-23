@@ -201,6 +201,10 @@ filters and order are kept in the page's address, so a link shares it
 (spec/brainstorm/dao-and-content-types.md).
 _Avoid_: table, grid, feed.
 
+**Peek**: a quick look at an item without leaving its view, its page in a panel beside the list. Space opens
+it, and `J` and `K` move it from one item to the next (ADR 0173).
+_Avoid_: preview, drawer, side panel.
+
 **Activity**: what people did to the things members decide, read from the graph, newest first. A line
 is one action, of a person or of a delegate for the owners it carries. The end of a quest is a line
 too, with the entries that won it (ADR 0172). The visitor's own is their **History**, a tab of their

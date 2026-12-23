@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
+import { getAddress } from "viem";
 
 import { ButtonLink } from "@/components/button-link";
 import { useComposerHref } from "@/components/use-composer-href";
@@ -12,6 +13,7 @@ import { InterimRule } from "./interim-rule";
 import { MemberProperties } from "./member-properties";
 import { MEMBER_VIEW } from "./member-view";
 import { MEMBERSHIP_CLAIM } from "./membership-claim";
+import { PersonPage } from "./person-page";
 import { accountOf, useMemberItems } from "./use-member-items";
 
 /** Saying who should be a member, and who should stay one. */
@@ -71,6 +73,9 @@ export function MembersPage({ userAddress }: MembersPageProps) {
             isLoading={isLoading}
             me={userAddress}
             href={(item) => `/members/${item.id}`}
+            peek={(id) => (
+              <PersonPage address={getAddress(id)} userAddress={userAddress} />
+            )}
             media={(item) => (
               <AccountAvatar
                 address={item.id}

@@ -1,16 +1,21 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
 import { Button } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 
+import { useRestingParam } from "@/lib/use-resting-param";
+
+import { Peek } from "./peek";
 import { useView } from "./use-view";
-import { useViewKeys } from "./use-view-keys";
+import { linkOf, showItem, useViewKeys } from "./use-view-keys";
 import { ViewBar } from "./view-bar";
 import { ViewBoard, type ViewBoardProps } from "./view-board";
 import {
   findItems,
   groupByStage,
+  isSame,
   type ViewItem,
   type ViewType,
 } from "./view-items";
@@ -28,12 +33,14 @@ export interface ViewProps<T extends ViewItem> extends Omit<
   me?: string;
   /** What to say of a stage with no item, or of a view with none at all (null). */
   empty: (stage: Stage | null) => ReactNode;
+  /** An item's page, by its ID, for the peek. */
+  peek: (id: string) => ReactNode;
 }
 
 /**
  * The one list of a content type's items (glossary, View): by stage, as a
  * list or a board, with a search and filters kept in the address. J and K move
- * through it.
+ * through it, and Space peeks at an item beside it.
  */
 export function View<T extends ViewItem>({
   type,
@@ -41,6 +48,7 @@ export function View<T extends ViewItem>({
   isLoading,
   me,
   empty,
+  peek,
   ...layout
 }: ViewProps<T>) {
   const [asked, change] = useView();
@@ -57,7 +65,39 @@ export function View<T extends ViewItem>({
   const isFiltered = view.q.trim() !== "" || view.mine !== null;
   const hasNone = groups.every((group) => group.items.length === 0);
   const content = useRef<HTMLDivElement>(null);
-  useViewKeys(content);
+  const navigate = useNavigate();
+  const [folded, setFolded] = useState<ReadonlySet<Stage>>(new Set());
+  const fold = (stage: Stage, isFolded: boolean) =>
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (isFolded) next.add(stage);
+      else next.delete(stage);
+      return next;
+    });
+
+  const [asksFor, setAsksFor] = useRestingParam("peek");
+  const peeked = items.find((item) => isSame(item.id, asksFor));
+  const order = groups
+    .filter(({ stage }) => view.layout === "board" || !folded.has(stage))
+    .flatMap((group) => group.items.map((item) => item.id));
+  const peekedId = peeked?.id ?? "";
+  useEffect(() => {
+    if (peekedId) showItem(content.current, peekedId);
+  }, [peekedId]);
+  const onClose = () => {
+    setAsksFor("");
+    linkOf(content.current, peekedId)?.focus({ preventScroll: true });
+  };
+  useViewKeys(content, {
+    order,
+    peeked: peekedId,
+    onPeek: setAsksFor,
+    onClose,
+    onOpen: () => {
+      if (peeked) void navigate(layout.href(peeked));
+    },
+  });
+  const peeking = { peeked: peekedId, onPeek: setAsksFor };
 
   return (
     <div className="space-y-4">
@@ -82,15 +122,32 @@ export function View<T extends ViewItem>({
         ) : hasNone ? (
           empty(items.length === 0 ? null : view.stage)
         ) : view.layout === "board" ? (
-          <ViewBoard groups={groups} {...layout} />
+          <ViewBoard groups={groups} {...layout} {...peeking} />
         ) : (
           <ViewList
             groups={groups}
             hasDescriptions={type.hasDescriptions}
+            folded={folded}
+            onFold={fold}
             {...layout}
+            {...peeking}
           />
         )}
       </div>
+      <Peek
+        item={
+          peeked && {
+            id: peeked.id,
+            title: peeked.title,
+            href: layout.href(peeked),
+          }
+        }
+        order={order}
+        onPeek={setAsksFor}
+        onClose={onClose}
+      >
+        {peek}
+      </Peek>
     </div>
   );
 }

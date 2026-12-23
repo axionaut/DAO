@@ -6,6 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ActivityFeedProps } from "@/activity/activity-feed";
+import { PeekContext } from "@/components/peek-context";
 import { daoClaim } from "@/test/dao-claims";
 
 import { QuestPage } from "./quest-page";
@@ -119,6 +120,17 @@ const open = (stage: Stage, id = ID) => {
     </MemoryRouter>,
   );
 };
+/** The same page in the peek, beside the list. */
+const peekAt = (stage: Stage) => {
+  schedule.mockReturnValue(SCHEDULE[stage]);
+  return render(
+    <MemoryRouter initialEntries={["/quests"]}>
+      <PeekContext value>
+        <QuestPage id={ID} />
+      </PeekContext>
+    </MemoryRouter>,
+  );
+};
 const headings = () =>
   screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 const panel = () =>
@@ -156,6 +168,50 @@ beforeEach(() => {
     block: 9_595_542n,
     isLoading: false,
     error: null,
+  });
+});
+
+describe("A quest in the peek", () => {
+  it("is its page without what is a page's: the way back, the tab's title and the links to its sections", () => {
+    document.title = "Quests";
+    peekAt("ended");
+    expect(headings()).toEqual([
+      atom.label,
+      "Results",
+      "Entries",
+      "Participation",
+      "Activity",
+    ]);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Quests" })).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(document.title).toBe("Quests");
+  });
+
+  it("asks whether a proposal should be next, with no link to the list beside it", () => {
+    const { unmount } = open("proposed");
+    expect(
+      screen.getByRole("link", { name: /See every proposal/ }),
+    ).toBeTruthy();
+    unmount();
+    peekAt("proposed");
+    expect(
+      screen.getByRole("heading", { name: "Should this be a next quest?" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: /See every proposal/ }),
+    ).toBeNull();
+  });
+
+  it("leaves the tab's title alone while it is read, and when there is nothing to read", () => {
+    document.title = "Quests";
+    read.mockReturnValue({ atom: null, ipfs: null, isLoading: true });
+    peekAt("proposed").unmount();
+    expect(document.title).toBe("Quests");
+    read.mockReturnValue({ atom: null, ipfs: null, isLoading: false });
+    peekAt("proposed");
+    expect(screen.getByText("No quest at this address")).toBeTruthy();
+    expect(document.title).toBe("Quests");
   });
 });
 

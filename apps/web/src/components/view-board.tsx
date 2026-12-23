@@ -1,8 +1,5 @@
-import { Link } from "react-router";
-
 import { Badge } from "@waveso/ui/badge";
 import {
-  Item,
   ItemContent,
   ItemDescription,
   ItemFooter,
@@ -10,9 +7,9 @@ import {
 } from "@waveso/ui/item";
 
 import { StageIcon } from "./stage-icon";
-import { VIEW_ITEM } from "./use-view-keys";
 import type { ViewItem } from "./view-items";
-import type { ViewLayoutProps } from "./view-list";
+import { ViewLink } from "./view-link";
+import type { PeekingProps, ViewLayoutProps } from "./view-list";
 
 export interface ViewBoardProps<T extends ViewItem> extends ViewLayoutProps<T> {
   /** An item's own picture; without one its card starts with the title. */
@@ -31,10 +28,16 @@ export function ViewBoard<T extends ViewItem>({
   media,
   stageAction,
   cover,
-}: ViewBoardProps<T>) {
+  peeked,
+  onPeek,
+}: ViewBoardProps<T> & PeekingProps) {
   return (
-    // out to the page's edges, so a card scrolls off the screen and not off a line in it
-    <div className="-mx-4 flex snap-x scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4">
+    // out to the page's edges, so a card scrolls off the screen and not off a line in it;
+    // the peek covers its end, so it scrolls that much further while one is open
+    <div
+      data-peeking={peeked ? "" : undefined}
+      className="relative -mx-4 flex snap-x scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4 data-peeking:scroll-pr-132 data-peeking:after:absolute data-peeking:after:left-full data-peeking:after:h-px data-peeking:after:w-132"
+    >
       {groups.map((group) => (
         <section
           key={group.stage}
@@ -59,46 +62,45 @@ export function ViewBoard<T extends ViewItem>({
               {group.items.map((item) => {
                 const image = cover?.(item);
                 return (
-                  // a card shows what fits its own width, not its column's
-                  <li key={item.id} className="@container">
-                    <Item
-                      variant="outline"
-                      size="xs"
-                      render={<Link to={href(item)} />}
-                      className="bg-surface"
-                      {...VIEW_ITEM}
-                    >
-                      {image && (
-                        <ItemHeader>
-                          <img
-                            src={image}
-                            alt=""
-                            loading="lazy"
-                            className="aspect-video w-full rounded-sm object-cover"
-                          />
-                        </ItemHeader>
-                      )}
-                      <ItemContent className="gap-1">
-                        <span className="flex items-center gap-2 leading-snug font-medium text-contrast">
-                          {media?.(item)}
-                          <span
-                            className={`min-w-0 ${item.isTitleData ? "font-mono" : ""}`}
-                          >
-                            {item.title}
-                          </span>
-                          {item.tag && (
-                            <Badge variant="outline">{item.tag}</Badge>
-                          )}
+                  <ViewLink
+                    key={item.id}
+                    item={item}
+                    href={href(item)}
+                    peeked={peeked}
+                    onPeek={onPeek}
+                    variant="outline"
+                    className="bg-surface"
+                  >
+                    {image && (
+                      <ItemHeader>
+                        <img
+                          src={image}
+                          alt=""
+                          loading="lazy"
+                          className="aspect-video w-full rounded-sm object-cover"
+                        />
+                      </ItemHeader>
+                    )}
+                    <ItemContent className="gap-1">
+                      <span className="flex items-center gap-2 leading-snug font-medium text-contrast">
+                        {media?.(item)}
+                        <span
+                          className={`min-w-0 ${item.isTitleData ? "font-mono" : ""}`}
+                        >
+                          {item.title}
                         </span>
-                        {item.description && (
-                          <ItemDescription>{item.description}</ItemDescription>
+                        {item.tag && (
+                          <Badge variant="outline">{item.tag}</Badge>
                         )}
-                      </ItemContent>
-                      <ItemFooter className="flex-wrap justify-start gap-x-3 gap-y-1 text-xs text-muted">
-                        {properties(item)}
-                      </ItemFooter>
-                    </Item>
-                  </li>
+                      </span>
+                      {item.description && (
+                        <ItemDescription>{item.description}</ItemDescription>
+                      )}
+                    </ItemContent>
+                    <ItemFooter className="flex-wrap justify-start gap-x-3 gap-y-1 text-xs text-muted">
+                      {properties(item)}
+                    </ItemFooter>
+                  </ViewLink>
                 );
               })}
             </ul>

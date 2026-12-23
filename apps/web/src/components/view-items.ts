@@ -90,7 +90,9 @@ const ORDER: Partial<Record<ViewState["order"], Compare>> = {
   newest,
 };
 
-const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** Whether two IDs or addresses are the same, in any case. */
+export const isSame = (a: string, b: string) =>
+  a.toLowerCase() === b.toLowerCase();
 
 /** Whether every word typed is in the title, the description or the keywords. */
 function isFound(item: ViewItem, search: string): boolean {

@@ -37,6 +37,10 @@ vi.mock("@/voting/stake-distribution", () => ({
   ),
 }));
 
+// a quest's page, which the peek shows, has its own tests too
+vi.mock("./quest-page", () => ({
+  QuestPage: ({ id }: { id: string }) => <p>The page of {id}</p>,
+}));
 vi.mock("@/members/use-account-names", () => ({
   useAccountNames: () => ({ nameOf: () => "zet.box" }),
 }));
@@ -182,6 +186,14 @@ describe("The quests", () => {
   it("names who proposed each one", () => {
     renderAt("?stage=proposed");
     expect(screen.getAllByText("Proposed by zet.box")).toHaveLength(2);
+  });
+
+  it("peeks at a quest's page beside the list", async () => {
+    renderAt("?stage=proposed");
+    fireEvent.click(screen.getByRole("button", { name: "Peek at Video" }));
+    const panel = screen.getByRole("complementary", { name: "Video" });
+    expect(await within(panel).findByText("The page of Video")).toBeTruthy();
+    expect(titles()).toHaveLength(2);
   });
 
   it("stakes on the proposals together, and only on them", () => {
