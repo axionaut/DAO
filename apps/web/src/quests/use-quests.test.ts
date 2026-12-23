@@ -8,15 +8,17 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
  */
 
 const ADMIN = "0xd9ef903b26ab22e7fcf113be92f9444a8a49fb18";
+const OTHER_ADMIN = "0x00000000000000000000000000000000000000bb";
 const STRANGER = "0x00000000000000000000000000000000000000aa";
 
 let questSchedule: typeof import("./use-quests").questSchedule;
+let questLaterDates: typeof import("./use-quests").questLaterDates;
 
 beforeAll(async () => {
   // QUEST_ADMINS is read from the build env when its module loads
-  vi.stubEnv("VITE_QUEST_ADMINS", ADMIN);
+  vi.stubEnv("VITE_QUEST_ADMINS", `${ADMIN},${OTHER_ADMIN}`);
   vi.resetModules();
-  ({ questSchedule } = await import("./use-quests"));
+  ({ questSchedule, questLaterDates } = await import("./use-quests"));
 });
 
 afterAll(() => {
@@ -136,5 +138,28 @@ describe("questSchedule, timestamp atoms (ADR 0002)", () => {
     expect(s.stage).toBe("live");
     expect(s.start?.toISOString()).toBe("2026-12-08T00:00:00.000Z");
     expect(s.end?.toISOString()).toBe("2026-12-14T23:59:59.999Z");
+  });
+});
+
+describe("questLaterDates: another admin's later dates, for the admin whose own they hide (ADR 0075)", () => {
+  /** A timestamp date, held by an account. */
+  const held = (seconds: string, account: string): SubjectTriple => ({
+    term_id: `0x${"2".repeat(64)}`,
+    creator_id: account,
+    predicate: atom("starts_on"),
+    object: atom(seconds, { data: seconds }),
+    positions: [{ account_id: account, curve_id: "1", shares: "1" }],
+  });
+  const meta = [held("1798416000", ADMIN), held("1799020800", OTHER_ADMIN)];
+
+  it("tells the admin who holds the earlier date", () => {
+    expect(questLaterDates(meta, ADMIN)).toEqual([
+      expect.objectContaining({ hasLaterStart: true, hasLaterEnd: false }),
+    ]);
+  });
+
+  it("tells nobody else", () => {
+    for (const account of [OTHER_ADMIN, STRANGER, undefined])
+      expect(questLaterDates(meta, account), account).toEqual([]);
   });
 });

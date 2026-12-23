@@ -24,6 +24,7 @@ import { NominateForm } from "@/members/nominate-form";
 import { ProposeQuestForm } from "@/quests/propose-quest-form";
 import { SubmitEntry } from "@/quests/submit-entry";
 
+import { announcePublished } from "./announce-published";
 import {
   ComposerContext,
   type ComposerContextValue,
@@ -140,28 +141,15 @@ export function Composer() {
       }
       clearDraft(fields);
       if (latest.current.open && !latest.current.createAnother) show(null);
-      // on-chain now; the link waits for the graph, which shows the item a few seconds later
-      toast
-        .promise(refreshAfterTx(queryClient, made.hashes), {
-          loading: {
-            title: made.title,
-            description: "The graph is indexing it.",
-          },
-          success: {
-            title: made.title,
-            description: made.description,
-            actionProps: {
-              children: made.action,
-              onClick: () => void navigate(made.href),
-            },
-          },
-          error: {
-            title: made.title,
-            description: "The graph will show it in a moment.",
-          },
-        })
-        // the notice above says it
-        .catch(() => {});
+      // the link waits for the graph, which shows the item a few seconds later
+      void announcePublished(refreshAfterTx(queryClient, made.hashes), {
+        title: made.title,
+        description: made.description,
+        action: {
+          label: made.action,
+          onClick: () => void navigate(made.href),
+        },
+      });
     });
 
   return (

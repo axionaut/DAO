@@ -25,14 +25,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@waveso/ui/tooltip";
 import { ArrowUpRight, Search, SquarePen } from "lucide-react";
 
 import { useShortcutLabel } from "@/lib/use-shortcut-label";
-import { useIsAdmin } from "@/quests/use-is-admin";
 
 import { AuthButton } from "./auth-button";
 import { CommandMenu } from "./command-menu";
 import { openCommandMenu } from "./command-menu-trigger";
 import { Composer } from "./composer";
 import { LowBalanceBadge } from "./low-balance-badge";
-import { NAV_GROUPS, NAV_HELP, openTo, type NavItem } from "./nav";
+import { NAV_GROUPS, NAV_HELP, type NavItem } from "./nav";
 import { MainnetWarning, NetworkSwitch } from "./network-switch";
 import { SidebarProfile } from "./sidebar-profile";
 import { useComposerHref } from "./use-composer-href";
@@ -105,7 +104,6 @@ export function RootLayout({ children, sidebarOpen }: RootLayoutProps) {
  * then help at the foot. The current page is marked.
  */
 function AppSidebar() {
-  const { isAdmin } = useIsAdmin();
   const { pathname } = useLocation();
   // a link chosen in the phone's drawer closes it
   const { setOpenMobile } = useSidebar();
@@ -145,21 +143,14 @@ function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {NAV_GROUPS.map((group) => ({
-          ...group,
-          items: openTo(group.items, isAdmin),
-        }))
-          .filter((group) => group.items.length > 0)
-          .map((group) => (
-            <SidebarGroup key={group.label}>
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {group.items.map((item) => link(item))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
+        {NAV_GROUPS.map((group) => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{group.items.map((item) => link(item))}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

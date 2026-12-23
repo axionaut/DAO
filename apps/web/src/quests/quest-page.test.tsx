@@ -165,22 +165,25 @@ describe("A quest's page", () => {
     expect(panel().getByText("Dec 5, 2026")).toBeTruthy();
   });
 
-  it("asks whether a proposal should be next, and lets an admin schedule it", () => {
-    const { unmount } = open("proposed");
+  it("asks whether a proposal should be next", () => {
+    open("proposed");
     expect(headings()).toEqual(["Should this be a next quest?", "Activity"]);
     expect(panel().getByText("Support")).toBeTruthy();
     expect(panel().queryByText("Entries")).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Schedule this quest" }),
-    ).toBeNull();
+  });
+
+  it("lets an admin schedule it from its panel, while it is a proposal", () => {
+    const schedule = () =>
+      panel().queryByRole("button", { name: "Schedule this quest" });
+    const { unmount } = open("proposed");
+    expect(schedule()).toBeNull();
     unmount();
     isAdmin.mockReturnValue(true);
-    open("proposed");
-    expect(
-      screen
-        .getByRole("link", { name: "Schedule this quest" })
-        .getAttribute("href"),
-    ).toBe(`/schedule?quest=${ID}`);
+    const proposal = open("proposed");
+    expect(schedule()).toBeTruthy();
+    proposal.unmount();
+    open("upcoming");
+    expect(schedule()).toBeNull();
   });
 
   it("counts down to an upcoming quest", () => {

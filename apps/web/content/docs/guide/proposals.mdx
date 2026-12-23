@@ -101,42 +101,42 @@ Once scheduled, a proposal moves to Upcoming, then to Live when its week starts.
 
 ## How an admin schedules a quest
 
-An admin is a wallet on the app's admin list. Admins see one more page in the menu, **Schedule a quest**.
+An admin is a wallet on the app's admin list. On a proposal's page, the panel gives admins one more button, **Schedule this quest**.
 
 <Steps>
 <Step>
 
-### Pick a proposal in the "Quest" list
+### Open the proposal
 
-Only proposals are listed.
-
-</Step>
-<Step>
-
-### Set "Starts on" and "Ends on"
-
-The form proposes the day after the last scheduled quest ends, or today, as the start, and an end six days later: a seven-day quest. Entries close at the end of the end day.
+The **Quests** page lists them under Proposed, the most supported first.
 
 </Step>
 <Step>
 
-### Set "Total reward" and "Currency"
+### Press "Schedule this quest" and check the days
 
-The form proposes 250 and USDC.
+It suggests the next free week. That is the seven days after the last scheduled quest ends, or the seven days from today. A new "Starts on" moves "Ends on" along, and you can pick another last day. If another quest runs on some of these days, the form says which one.
 
 </Step>
 <Step>
 
-### Press "Schedule the quest" and confirm in the wallet
+### Check "Reward" and "Currency"
 
-Scheduling publishes three claims about the quest: its start, its end and its total reward.
+They start at 250 and USDC. A reward is a whole amount, and it is set once. If an admin has already set it, the form shows it and asks for the days alone.
+
+</Step>
+<Step>
+
+### Press "Publish the schedule" and confirm in the wallet
+
+The lines above the button say when entries open and close, and what the top three share. Scheduling publishes three claims about the quest, for its start, its end and its reward.
 
 </Step>
 </Steps>
 
-Only an admin's claims count, so nobody else can schedule a quest or change its reward.
+Only an admin's claims count, so nobody else can schedule a quest or set its reward.
 
-After scheduling, the quest's status is Upcoming until its start, then Live. See [How a week runs](/docs/guide/a-week).
+Once the graph has the schedule, the page shows the quest as Upcoming until its start, then Live. See [How a week runs](/docs/guide/a-week).
 
 <Accordions>
 <Accordion title="Dates, cost and transactions of a schedule">
@@ -151,12 +151,12 @@ After scheduling, the quest's status is Upcoming until its start, then Live. See
 </Accordion>
 <Accordion title="Changing a schedule">
 
-- The app has no screen to reschedule a quest: the schedule form lists proposals only.
+- A quest is scheduled while it is a proposal. The app has no screen to change its dates after that.
 - Rescheduling is specified and is done outside the app's screens.
 - When an admin sets new dates, that admin's earlier dates are withdrawn.
-- If another admin still holds a later date for the same quest, the schedule page names that admin and says to ask them to withdraw it. The later date still counts until then.
+- If another admin holds a later date for the same quest, the later date counts until they withdraw it. The quest's page tells the admin whose date it hides who to ask.
 
 </Accordion>
 </Accordions>
 
-Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md`, ADR 0002, ADR 0010, ADR 0011, ADR 0074, ADR 0075, `apps/web/src/routes/propose.tsx`, `apps/web/src/quests/quests-page.tsx`, `apps/web/src/quests/proposal-stakes.tsx`, `apps/web/src/routes/schedule.tsx`, `apps/web/src/quests/proposal-support.tsx`, `apps/web/src/quests/schedule-blockers.tsx`, `apps/web/src/quests/ontology.ts`, `packages/core/src/quests/schedule.ts`.
+Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md`, ADR 0002, ADR 0010, ADR 0011, ADR 0074, ADR 0075, ADR 0171, `apps/web/src/routes/propose.tsx`, `apps/web/src/quests/quests-page.tsx`, `apps/web/src/quests/proposal-stakes.tsx`, `apps/web/src/quests/schedule-quest.tsx`, `packages/core/src/quests/quest-days.ts`, `apps/web/src/quests/proposal-support.tsx`, `apps/web/src/quests/later-dates.tsx`, `apps/web/src/quests/ontology.ts`, `packages/core/src/quests/schedule.ts`.

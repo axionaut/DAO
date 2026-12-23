@@ -26,11 +26,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { useIsAdmin } from "@/quests/use-is-admin";
 import { useQuests } from "@/quests/use-quests";
 
 import { COMMAND_MENU_EVENT } from "./command-menu-trigger";
-import { NAV_GROUPS, NAV_HELP, NAV_PROFILE, openTo, type NavItem } from "./nav";
+import { NAV_GROUPS, NAV_HELP, NAV_PROFILE, type NavItem } from "./nav";
 import { useComposerHref } from "./use-composer-href";
 
 /**
@@ -80,9 +79,8 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { quests } = useQuests({ enabled: open });
-  const { isAdmin } = useIsAdmin();
   const pages: Command[] = [
-    ...NAV_GROUPS.flatMap((group) => openTo(group.items, isAdmin)).map(goTo),
+    ...NAV_GROUPS.flatMap((group) => group.items).map(goTo),
     PROPOSALS,
     ...[NAV_PROFILE, ...NAV_HELP].map(goTo),
   ];

@@ -17,7 +17,7 @@ export default [
   route("profile", "routes/profile.tsx"), // your accounts, delegates and voices
   route("proposals", "routes/proposals-redirect.ts"), // the quests' first stage: on to /quests?stage=proposed
   route("propose", "routes/propose.tsx"), // moved into the composer: on to /?new=quest
-  route("schedule", "routes/schedule.tsx"), // admins: schedule a quest
+  route("schedule", "routes/schedule-redirect.ts"), // done on the quest's page now: on to it, or to the proposals
   route("treasury", "routes/treasury.tsx"), // the DAO's two Safes on Ethereum
   route("vote-list", "routes/vote-list.tsx"), // every claim, to vote on
 

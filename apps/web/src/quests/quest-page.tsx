@@ -26,6 +26,7 @@ import { QuestPanel } from "./quest-panel";
 import { QuestParticipation } from "./quest-participation";
 import { QuestResults } from "./quest-results";
 import { questReward } from "./reward";
+import { ScheduleQuest } from "./schedule-quest";
 import { useQuestTriples } from "./use-quest-triples";
 import {
   ipfsToGatewayUrl,
@@ -161,6 +162,7 @@ function Quest({
           userAddress={userAddress}
         />
       }
+      decision={stage === "proposed" && <ScheduleQuest quest={atom} />}
       sections={[...sections[stage], ACTIVITY_SECTION]}
     >
       {stage === "proposed" && (

@@ -30,6 +30,8 @@ export interface ItemPageProps {
   actions?: ReactNode;
   /** What is known of it, as `ItemProperty`s. */
   properties: ReactNode;
+  /** What an admin decides of it, under its properties. */
+  decision?: ReactNode;
   /** The `ItemSection`s of a long page, for the links beside them. */
   sections?: ReadonlyArray<Pick<ItemSectionProps, "id" | "title">>;
   /** What one does with it, under the description. */
@@ -49,6 +51,7 @@ export function ItemPage({
   cover,
   actions,
   properties,
+  decision,
   sections = [],
   children,
 }: ItemPageProps) {
@@ -102,9 +105,10 @@ export function ItemPage({
           aria-label="Properties"
           className="space-y-4 @4xl:sticky @4xl:top-6 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1 @4xl:self-start"
         >
-          <dl className="space-y-3 rounded-lg bg-secondary/50 p-4 text-sm">
-            {properties}
-          </dl>
+          <div className="space-y-4 rounded-lg bg-secondary/50 p-4 text-sm">
+            <dl className="space-y-3">{properties}</dl>
+            {decision}
+          </div>
           {/* two sections are both in sight */}
           {sections.length > 2 && (
             <nav aria-label="On this page" className="px-4 text-sm">

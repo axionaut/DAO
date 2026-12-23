@@ -1,12 +1,9 @@
-import { Link } from "react-router";
-
 import type { Stage } from "@intuition-box/core/dao/stage";
 import type { AtomFull } from "@intuition-box/core/intuition/queries";
 import {
   BEST_OF,
   QUEST_COLLECTION,
 } from "@intuition-box/core/quests/constants";
-import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 
 import { CopyId } from "@/components/copy-id";
@@ -20,33 +17,14 @@ import { relativeTime } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
 import { useAccountNames } from "@/members/use-account-names";
 
+import { LaterDates } from "./later-dates";
+import { formatDays } from "./quest-dates";
 import { QuestPhaseNote } from "./quest-phase-note";
-import type { QuestReward } from "./reward";
-import { useIsAdmin } from "./use-is-admin";
+import { formatReward, type QuestReward } from "./reward";
 import { useQuestSupport } from "./use-quest-support";
+import { questLaterDates } from "./use-quests";
 
 const DAY = 24 * 60 * 60 * 1000;
-
-const formatDay = (date: Date, timeZone?: "UTC") =>
-  date.toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone,
-  });
-
-/** "Dec 19 → Dec 26, 2026": the first day's year only when it is another one. */
-const formatStart = (start: Date, end: Date, timeZone?: "UTC") => {
-  const yearOf = (date: Date) =>
-    date.toLocaleDateString(undefined, { year: "numeric", timeZone });
-  return yearOf(start) === yearOf(end)
-    ? start.toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        timeZone,
-      })
-    : formatDay(start, timeZone);
-};
 
 export interface QuestPanelProps {
   quest: AtomFull;
@@ -92,16 +70,18 @@ export function QuestPanel({
       {isScheduled && (
         <ItemProperty label="Dates">
           <Dates stage={stage} start={start} end={end} timeZone={timeZone} />
+          {stage !== "ended" && (
+            <LaterDates
+              holders={questLaterDates(quest.as_subject_triples, userAddress)}
+            />
+          )}
         </ItemProperty>
       )}
       {isScheduled && (
         <ItemProperty label="Reward">
           {reward ? (
             <>
-              {reward.amount.toLocaleString(undefined, {
-                maximumFractionDigits: 2,
-              })}{" "}
-              {reward.unit}
+              {formatReward(reward)}
               <span className="block text-muted">
                 Shared by the top three entries
               </span>
@@ -131,7 +111,6 @@ export function QuestPanel({
       <ItemProperty label="Quest ID">
         <CopyId value={quest.term_id} what="the quest’s ID" />
       </ItemProperty>
-      {stage === "proposed" && <ScheduleLink questId={quest.term_id} />}
     </>
   );
 }
@@ -159,10 +138,11 @@ function Dates({
   const progress = Math.round(
     ((now - start.getTime()) / (end.getTime() - start.getTime())) * 100,
   );
+  const { first, last } = formatDays(start, end, { timeZone });
   return (
     <>
-      {formatStart(start, end, timeZone)} <span aria-hidden>→</span>
-      <span className="sr-only">to</span> {formatDay(end, timeZone)}
+      {first} <span aria-hidden>→</span>
+      <span className="sr-only">to</span> {last}
       {stage === "live" && (
         <span
           role="progressbar"
@@ -200,25 +180,5 @@ function Support({
     <SupportProperty
       support={useQuestSupport(userAddress).supportOf(questId)}
     />
-  );
-}
-
-/** An admin's decision on a proposal: its week and its reward. */
-function ScheduleLink({ questId }: { questId: string }) {
-  const { isAdmin } = useIsAdmin();
-  if (!isAdmin) return null;
-  return (
-    <div className="pt-1">
-      <Link
-        to={`/schedule?quest=${questId}`}
-        className={buttonVariants({
-          variant: "outline",
-          size: "sm",
-          className: "w-full",
-        })}
-      >
-        Schedule this quest
-      </Link>
-    </div>
   );
 }

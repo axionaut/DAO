@@ -246,14 +246,16 @@ ADR 0153).
   scales the split and never moves it, and a stake under the minimum says so before anything is
   signed.
 - **A quest is one page** (ADR 0153), with the sections its stage calls for, and the activity from its
-  proposal on. An admin schedules a proposal from its panel.
+  proposal on.
+- **An admin schedules a proposal in its panel** (ADR 0171), with its days and its reward, so nothing in
+  the menu is for admins only any more.
 - **A person is on the same layout** (ADR 0143), with the question first on a nomination and last on a
   member. The names on it lead to other people's pages.
 - **The browser's tab names the item.**
 - **Every item has its activity** (ADR 0170), and `/activity` holds the whole DAO's by day, or one
   type's. One transaction is one line, and an admin's stake on a membership reads "approved".
-- **Not yet.** The scheduling in the page itself, so that it leaves the menu. Who scheduled a quest and
-  who won it, in its activity.
+- **Not yet.** Changing the dates of a quest that is already scheduled. Who scheduled a quest and who won
+  it, in its activity.
 
 ## The command menu
 

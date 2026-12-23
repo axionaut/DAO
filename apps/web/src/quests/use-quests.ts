@@ -16,7 +16,10 @@ import {
   QUEST_DURATION_DAYS,
 } from "@intuition-box/core/quests/constants";
 import {
+  laterDateHolders,
   resolveQuestSchedule,
+  scheduleWitnessCandidates,
+  type LaterDateHolder,
   type ScheduleTriple,
 } from "@intuition-box/core/quests/schedule";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -107,6 +110,23 @@ export function questSchedule(
     startsOn: META.startsOn,
     endsOn: META.endsOn,
   });
+}
+
+/**
+ * The other admins whose later dates a quest shows instead of `account`'s own.
+ * None for someone who is no admin, or holds no date of it.
+ */
+export function questLaterDates(
+  meta: ScheduleTriple[] | null | undefined,
+  account: string | undefined,
+): LaterDateHolder[] {
+  if (!account) return [];
+  const held = scheduleWitnessCandidates(meta, {
+    admins: QUEST_ADMINS,
+    startsOn: META.startsOn,
+    endsOn: META.endsOn,
+  });
+  return laterDateHolders(held, getAddress(account));
 }
 
 /**

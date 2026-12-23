@@ -1,5 +1,6 @@
 import {
   getAddress,
+  isAddressEqual,
   stringToHex,
   type Address,
   type Hex,
@@ -155,6 +156,37 @@ export function scheduleWitnessCandidates(
     startsOn: candidatesOf(meta, startsOn, adminSet),
     endsOn: candidatesOf(meta, endsOn, adminSet),
   };
+}
+
+/** Another admin whose start, end or both are later than an admin's own. */
+export type LaterDateHolder = {
+  admin: Address;
+  hasLaterStart: boolean;
+  hasLaterEnd: boolean;
+};
+
+/**
+ * The other admins whose dates a quest shows instead of `admin`'s own, from its
+ * `scheduleWitnessCandidates`: the latest held counts (ADR 0002), and only its
+ * holder can redeem it (ADR 0075). None for an admin who holds no date of it.
+ */
+export function laterDateHolders(
+  { startsOn, endsOn }: ReturnType<typeof scheduleWitnessCandidates>,
+  admin: Address,
+): LaterDateHolder[] {
+  const holdersOfLater = (candidates: ScheduleCandidate[]) => {
+    // the latest comes first: this is the latest of the admin's own
+    const own = candidates.find((c) => isAddressEqual(c.admin, admin));
+    const later = own ? candidates.filter((c) => c.seconds > own.seconds) : [];
+    return new Set(later.map((c) => c.admin));
+  };
+  const starts = holdersOfLater(startsOn);
+  const ends = holdersOfLater(endsOn);
+  return [...new Set([...starts, ...ends])].map((holder) => ({
+    admin: holder,
+    hasLaterStart: starts.has(holder),
+    hasLaterEnd: ends.has(holder),
+  }));
 }
 
 /** "2026-11-30" → that day at local midnight (not UTC); other formats as Date parses them. */

@@ -40,7 +40,7 @@ Everything is a claim on [Intuition](https://intuition.systems), with one predic
   A quest without one is a proposal.
 - Pages: the composer (`?new=quest` on any page, anyone), `/quests` (every quest by stage, the
   proposals to support among them),
-  `/quests/:id` (brief, entry form while live, votes), `/schedule` (admins).
+  `/quests/:id` (brief, entry form while live, votes, and the scheduling of a proposal by an admin).
 
 Test data: `cd packages/core && bun --env-file=../../apps/web/.env scripts/seed-testnet.ts` seeds testnet
 from ten OWS wallets (see the script header).
