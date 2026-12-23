@@ -1,16 +1,6 @@
-import { Badge, type BadgeProps } from "@waveso/ui/badge";
+import { StageBadge } from "@/components/stage-badge";
 
 import type { Quest } from "./use-quests";
-
-const STATUS: Record<
-  Quest["status"],
-  { label: string; variant: BadgeProps["variant"] }
-> = {
-  ongoing: { label: "Live", variant: "default" },
-  upcoming: { label: "Upcoming", variant: "outline" },
-  past: { label: "Ended", variant: "secondary" },
-  proposed: { label: "Proposal", variant: "outline" },
-};
 
 const formatDate = (value: string, timeZone?: string) => {
   const d = new Date(value);
@@ -23,9 +13,8 @@ const formatDate = (value: string, timeZone?: string) => {
       });
 };
 
-/** One quest in the list: image, status, title, reward and dates. */
+/** One quest in the list: image, stage, title, reward and dates. */
 export function QuestCard({ quest }: { quest: Quest }) {
-  const status = STATUS[quest.status];
   const isDefaultImage = quest.imgSrc.startsWith("/brand/");
 
   return (
@@ -42,12 +31,9 @@ export function QuestCard({ quest }: { quest: Quest }) {
             className="h-full w-full object-cover transition-transform duration-(--duration-lg) group-hover:scale-103"
           />
         )}
-        <Badge variant={status.variant} className="absolute top-3 left-3">
-          {quest.status === "ongoing" && (
-            <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" />
-          )}
-          {status.label}
-        </Badge>
+        <span className="absolute top-3 left-3">
+          <StageBadge stage={quest.stage} />
+        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">
@@ -60,7 +46,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
         <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-sm">
           <span className="font-medium text-primary">
             {quest.reward ||
-              (quest.status === "proposed" ? "Open for votes" : "")}
+              (quest.stage === "proposed" ? "Open for votes" : "")}
           </span>
           {quest.startDate && (
             <span className="font-mono text-xs text-muted tabular-nums">

@@ -40,8 +40,8 @@ export function Home({ treasuryUsd }: HomeProps) {
   const values = useDaoClaims("value");
   const lines = useDaoClaims("budgetLine");
 
-  const live = quests.find((quest) => quest.status === "ongoing");
-  const scheduled = quests.filter((quest) => quest.status !== "proposed");
+  const live = quests.find((quest) => quest.stage === "live");
+  const scheduled = quests.filter((quest) => quest.stage !== "proposed");
   const proposals = quests.length - scheduled.length;
   const topValue = (values.data?.triples ?? [])
     .map(claimSupport)

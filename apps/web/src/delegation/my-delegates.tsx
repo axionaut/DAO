@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 
+import type { Stage } from "@intuition-box/core/dao/stage";
 import {
   capOf,
   diluteShares,
@@ -634,7 +635,7 @@ export function MyDelegates({
     quests: ReadonlyArray<{
       id: string;
       title: string;
-      status: string;
+      stage: Stage;
       endDate: string;
     }>;
     curveId: string;

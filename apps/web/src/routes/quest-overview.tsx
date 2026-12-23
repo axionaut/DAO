@@ -1,6 +1,7 @@
 import { Suspense, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router";
 
+import { STAGE_LABEL, type Stage } from "@intuition-box/core/dao/stage";
 import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 
@@ -17,12 +18,12 @@ import { useQuestTriples } from "@/quests/use-quest-triples";
 import { questSchedule, useQuestAtom } from "@/quests/use-quests";
 import { StakeDistribution } from "@/voting/stake-distribution";
 
-const STATUS_LINE = {
-  proposed: "Proposal: not scheduled yet. Support it below.",
-  upcoming: "Scheduled: entries open when the quest starts.",
-  ongoing: "Live: entries are open.",
-  past: "Ended: entries and voting are closed.",
-} as const;
+const STAGE_LINE: Record<Stage, string> = {
+  proposed: "Not scheduled yet. Support it below.",
+  upcoming: "Entries open when the quest starts.",
+  live: "Entries are open.",
+  ended: "Entries and voting are closed.",
+};
 
 type QuestContext = {
   userAddress: string;
@@ -37,7 +38,7 @@ export default function Overview() {
   const { atom, ipfs } = useQuestAtom(id);
   // re-evaluated when the countdown ends, so the page flips to "live"
   const [, setTick] = useState(0);
-  const { status, start, end, timeZone } = questSchedule(
+  const { stage, start, end, timeZone } = questSchedule(
     atom?.as_subject_triples,
   );
   const { triplesData, loading, error } = useQuestTriples({
@@ -98,8 +99,8 @@ export default function Overview() {
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted">
-                {STATUS_LINE[status]}
-                {status === "ongoing" && timeZone === "UTC" && start && end && (
+                {STAGE_LABEL[stage]}. {STAGE_LINE[stage]}
+                {stage === "live" && timeZone === "UTC" && start && end && (
                   <>
                     {" "}
                     <QuestPhaseNote start={start} end={end} />
@@ -131,7 +132,7 @@ export default function Overview() {
       </section>
 
       {/* an ended quest: its results, right under the quest itself */}
-      {status === "past" && end && (
+      {stage === "ended" && end && (
         <QuestRecap
           questId={id}
           start={start ?? null}
@@ -141,7 +142,7 @@ export default function Overview() {
         />
       )}
 
-      {status === "upcoming" && start && (
+      {stage === "upcoming" && start && (
         <section className="relative isolate overflow-hidden rounded-lg border border-primary/25 bg-surface p-4 shadow sm:p-6">
           <div
             aria-hidden
@@ -174,16 +175,16 @@ export default function Overview() {
         </section>
       )}
 
-      {status === "proposed" && (
+      {stage === "proposed" && (
         <section className="rounded-lg border border-primary/25 bg-surface p-4 shadow sm:p-6">
           <ProposalSupport questId={id} userAddress={userAddress} />
         </section>
       )}
 
-      {status === "ongoing" && atom && <SubmitEntryLink questId={id} />}
+      {stage === "live" && atom && <SubmitEntryLink questId={id} />}
 
       {/* Vote Preview (a proposal has no entries yet; an ended quest shows its results above) */}
-      {status !== "proposed" && status !== "past" && (
+      {stage !== "proposed" && stage !== "ended" && (
         <section className="rounded-lg border border-edge bg-surface p-4 text-contrast shadow sm:p-6">
           <Suspense
             fallback={
@@ -247,7 +248,7 @@ export default function Overview() {
       )}
 
       {/* a running or ended quest: its participation. An ended quest shows no log here, it stays in the Activity tab */}
-      {(status === "past" || status === "ongoing") && start && end && (
+      {(stage === "ended" || stage === "live") && start && end && (
         <QuestParticipation
           questId={id}
           start={start}
@@ -257,7 +258,7 @@ export default function Overview() {
       )}
 
       {/* Activity Log Preview */}
-      {status !== "past" && (
+      {stage !== "ended" && (
         <section className="rounded-lg border border-edge bg-surface text-contrast shadow">
           <div className="p-4 sm:p-6">
             <Suspense

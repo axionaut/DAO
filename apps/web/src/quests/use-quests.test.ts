@@ -64,14 +64,14 @@ describe("questSchedule, IPFS dates (quests scheduled before ADR 0002)", () => {
     expect(s.end?.toISOString()).toBe(end.toISOString());
   });
 
-  it("is upcoming before the start, ongoing from start to end inclusive, past after", () => {
-    expect(questSchedule(meta, new Date(start.getTime() - 1)).status).toBe(
+  it("is upcoming before the start, live from start to end inclusive, ended after", () => {
+    expect(questSchedule(meta, new Date(start.getTime() - 1)).stage).toBe(
       "upcoming",
     );
-    expect(questSchedule(meta, start).status).toBe("ongoing");
-    expect(questSchedule(meta, end).status).toBe("ongoing");
-    expect(questSchedule(meta, new Date(end.getTime() + 1)).status).toBe(
-      "past",
+    expect(questSchedule(meta, start).stage).toBe("live");
+    expect(questSchedule(meta, end).stage).toBe("live");
+    expect(questSchedule(meta, new Date(end.getTime() + 1)).stage).toBe(
+      "ended",
     );
   });
 
@@ -88,7 +88,7 @@ describe("questSchedule, IPFS dates (quests scheduled before ADR 0002)", () => {
       ],
       start,
     );
-    expect(s).toEqual({ status: "proposed", start: undefined, end: undefined });
+    expect(s).toEqual({ stage: "proposed", start: undefined, end: undefined });
   });
 
   it("reads the first admin date when several exist", () => {
@@ -104,10 +104,10 @@ describe("questSchedule, IPFS dates (quests scheduled before ADR 0002)", () => {
   });
 
   it("shows a quest with no start date, or an unreadable one, as a proposal", () => {
-    expect(questSchedule([], start).status).toBe("proposed");
-    expect(questSchedule(null, start).status).toBe("proposed");
+    expect(questSchedule([], start).stage).toBe("proposed");
+    expect(questSchedule(null, start).stage).toBe("proposed");
     expect(
-      questSchedule([ipfsDate("starts_on", "next monday")], start).status,
+      questSchedule([ipfsDate("starts_on", "next monday")], start).stage,
     ).toBe("proposed");
   });
 });
@@ -133,7 +133,7 @@ describe("questSchedule, timestamp atoms (ADR 0002)", () => {
   it("reads the UTC instants an admin holds shares on", () => {
     const meta = [stamp("starts_on", 1796688000), stamp("ends_on", 1797292799)];
     const s = questSchedule(meta, new Date("2026-12-10T12:00:00Z"));
-    expect(s.status).toBe("ongoing");
+    expect(s.stage).toBe("live");
     expect(s.start?.toISOString()).toBe("2026-12-08T00:00:00.000Z");
     expect(s.end?.toISOString()).toBe("2026-12-14T23:59:59.999Z");
   });

@@ -28,7 +28,7 @@ export default function Proposals({ loaderData }: Route.ComponentProps) {
   // Scheduled quests are no longer proposals: keep the rest.
   const { quests } = useQuests();
   const scheduled = new Set(
-    quests.filter((q) => q.status !== "proposed").map((q) => q.id),
+    quests.filter((q) => q.stage !== "proposed").map((q) => q.id),
   );
   const proposals = triplesData && {
     ...triplesData,

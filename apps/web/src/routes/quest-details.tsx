@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import type { Stage } from "@intuition-box/core/dao/stage";
 import { INTUITION } from "@intuition-box/core/intuition/network";
 import {
   COUNT_TRIPLES_TO_OBJECT,
@@ -9,11 +10,11 @@ import {
 } from "@intuition-box/core/intuition/queries";
 import { BEST_OF, META } from "@intuition-box/core/quests/constants";
 import { NoValue } from "@intuition-box/ui/no-value";
-import { Badge, type BadgeProps } from "@waveso/ui/badge";
 import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 
+import { StageBadge } from "@/components/stage-badge";
 import { useIntuitionQuery } from "@/intuition/use-intuition-query";
 import { useNow } from "@/lib/use-now";
 import { LiveSplit } from "@/quests/live-split";
@@ -50,49 +51,26 @@ const relative = (from: Date, to: Date) => {
 const formatAmount = (n: number) =>
   n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-type Phase = "upcoming" | "live" | "ended" | "unknown";
-
-function schedule(start: Date | null, end: Date | null, now: Date) {
-  if (!start || !end || end <= start) {
-    return {
-      phase: "unknown" as Phase,
-      progress: 0,
-      caption: "Not scheduled yet",
-    };
-  }
-  if (now < start) {
-    return {
-      phase: "upcoming" as Phase,
-      progress: 0,
-      caption: `Opens ${relative(now, start)}`,
-    };
-  }
-  if (now > end) {
-    return {
-      phase: "ended" as Phase,
-      progress: 1,
-      caption: `Ended ${relative(now, end)}`,
-    };
-  }
-  const progress =
-    (now.getTime() - start.getTime()) / (end.getTime() - start.getTime());
+/** How far the quest is and what is left of it, for the schedule's bar. */
+function progressOf(
+  stage: Stage,
+  start: Date | null,
+  end: Date | null,
+  now: Date,
+) {
+  if (stage === "proposed" || !start || !end)
+    return { progress: 0, caption: "Not scheduled yet" };
+  if (stage === "upcoming")
+    return { progress: 0, caption: `Opens ${relative(now, start)}` };
+  if (stage === "ended")
+    return { progress: 1, caption: `Ended ${relative(now, end)}` };
   const left = Math.max(1, Math.ceil((end.getTime() - now.getTime()) / DAY));
   return {
-    phase: "live" as Phase,
-    progress,
+    progress:
+      (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()),
     caption: `${left} day${left > 1 ? "s" : ""} left`,
   };
 }
-
-const PHASE_CHIP: Record<
-  Phase,
-  { label: string; variant: BadgeProps["variant"] }
-> = {
-  upcoming: { label: "Upcoming", variant: "outline" },
-  live: { label: "Live", variant: "default" },
-  ended: { label: "Ended", variant: "secondary" },
-  unknown: { label: "Proposal", variant: "outline" },
-};
 
 const PLACES = [
   { predicate: "First Place", short: "1st", bar: "bg-primary" },
@@ -172,14 +150,14 @@ export const QuestInfos = ({ questId }: QuestInfosProps) => {
   const description = ipfs?.description;
   const image = ipfsToGatewayUrl(atom.image) || ipfsToGatewayUrl(ipfs?.image);
   const briefUrl = ipfs?.url;
+  const now = new Date(nowMs);
   const {
     start = null,
     end = null,
-    status: schedStatus,
+    stage,
     timeZone,
-  } = questSchedule(meta);
-  const now = new Date(nowMs);
-  const sched = schedule(start, end, now);
+  } = questSchedule(meta, now);
+  const sched = progressOf(stage, start, end, now);
 
   const total = parseAmount(adminMetaValue(meta, META.reward));
   const places = PLACES.map((p) => ({
@@ -191,7 +169,6 @@ export const QuestInfos = ({ questId }: QuestInfosProps) => {
     total?.amount || places.reduce((sum, p) => sum + (p.value?.amount ?? 0), 0);
 
   const submissionCount = submissions.data?.triples_aggregate.aggregate?.count;
-  const chip = PHASE_CHIP[sched.phase];
 
   return (
     <article className="space-y-6 pb-10 text-contrast">
@@ -217,12 +194,7 @@ export const QuestInfos = ({ questId }: QuestInfosProps) => {
         </div>
         <div className="relative -mt-16 px-5 pb-6 md:-mt-20 md:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={chip.variant}>
-              {sched.phase === "live" && (
-                <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" />
-              )}
-              {chip.label}
-            </Badge>
+            <StageBadge stage={stage} />
           </div>
           <div className="mt-3 flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
             <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
@@ -245,9 +217,7 @@ export const QuestInfos = ({ questId }: QuestInfosProps) => {
                 relative="path"
                 className={buttonVariants({ className: "shrink-0" })}
               >
-                {sched.phase === "ended"
-                  ? "See the entries"
-                  : "Vote on entries"}
+                {stage === "ended" ? "See the entries" : "Vote on entries"}
                 <ArrowRight aria-hidden />
               </Link>
             </div>
@@ -282,11 +252,11 @@ export const QuestInfos = ({ questId }: QuestInfosProps) => {
             >
               <div
                 className={`absolute inset-y-0 left-0 rounded-full ${
-                  sched.phase === "ended" ? "bg-subtle" : "bg-primary"
+                  stage === "ended" ? "bg-subtle" : "bg-primary"
                 }`}
                 style={{ width: `${sched.progress * 100}%` }}
               />
-              {sched.phase === "live" && (
+              {stage === "live" && (
                 <div
                   className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
                   style={{ left: `${sched.progress * 100}%` }}
@@ -348,7 +318,7 @@ export const QuestInfos = ({ questId }: QuestInfosProps) => {
                 questId={questId}
                 total={splitBase}
                 unit={unit}
-                status={schedStatus}
+                stage={stage}
                 end={end}
               />
             </>

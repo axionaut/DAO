@@ -49,9 +49,9 @@ const area = (name: string) =>
 beforeEach(() => {
   quests.mockReturnValue({
     quests: [
-      { id: "q1", title: "Give feedback", status: "past" },
-      { id: "q2", title: "Map the graph", status: "upcoming" },
-      { id: "q3", title: "A proposal", status: "proposed" },
+      { id: "q1", title: "Give feedback", stage: "ended" },
+      { id: "q2", title: "Map the graph", stage: "upcoming" },
+      { id: "q3", title: "A proposal", stage: "proposed" },
     ],
     isLoading: false,
   });
@@ -87,7 +87,7 @@ describe("The DAO’s home", () => {
 
   it("puts the live quest forward when there is one", () => {
     quests.mockReturnValue({
-      quests: [{ id: "q1", title: "Give feedback", status: "ongoing" }],
+      quests: [{ id: "q1", title: "Give feedback", stage: "live" }],
       isLoading: false,
     });
     renderHome();

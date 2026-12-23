@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import type { Stage } from "@intuition-box/core/dao/stage";
 import {
   GET_ATOM,
   GET_TRIPLES_DETAILED,
@@ -16,7 +17,6 @@ import {
 } from "@intuition-box/core/quests/constants";
 import {
   resolveQuestSchedule,
-  type QuestStatus,
   type ScheduleTriple,
 } from "@intuition-box/core/quests/schedule";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -27,8 +27,6 @@ import { useIntuitionQuery } from "@/intuition/use-intuition-query";
 import { QUEST_ADMINS } from "@/lib/constants";
 
 import { adminMetaValue } from "./ontology";
-
-export type { QuestStatus };
 
 /** Admins whose positions the schedule reads; the indexer's account ids are checksummed. */
 const SCHEDULE_ADMINS = QUEST_ADMINS.map((a) => getAddress(a));
@@ -48,7 +46,7 @@ export interface Quest {
   timeZone?: "UTC";
   /** the brief: the quest atom's `url` */
   briefUrl?: string;
-  status: QuestStatus;
+  stage: Stage;
   createdAt: string;
 }
 
@@ -95,7 +93,7 @@ const ipfsQueryOptions = (data: string | null | undefined) => ({
 });
 
 /**
- * Status from the admin schedule: timestamp atoms an admin holds shares on
+ * Stage from the admin schedule: timestamp atoms an admin holds shares on
  * (UTC instants, ADR 0002), else the pinned dates of quests scheduled before
  * them, read as whole days in the visitor's timezone (lib/quest/schedule.ts).
  */
@@ -177,7 +175,7 @@ export function useQuests(options: { enabled?: boolean } = {}) {
       endDate: schedule.end?.toISOString() ?? "",
       timeZone: schedule.timeZone,
       briefUrl: ipfs?.url || undefined,
-      status: schedule.status,
+      stage: schedule.stage,
       createdAt: triple.created_at,
     };
   });

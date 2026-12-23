@@ -28,7 +28,7 @@ const quest = (q: Partial<Quest>): Quest => ({
   imgSrc: "/brand/icon-dark.svg",
   startDate: "",
   endDate: "",
-  status: "ongoing",
+  stage: "live",
   createdAt: "2026-12-01T00:00:00Z",
   ...q,
 });

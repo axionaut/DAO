@@ -52,7 +52,7 @@ export default function Delegations() {
   for (const a of linked) if (hasName(a)) names.set(a.toLowerCase(), nameOf(a));
   // the quests to pick from: the scheduled ones, then any other domain a delegation was signed for
   const scheduled = quests
-    .filter((q) => q.status !== "proposed")
+    .filter((q) => q.stage !== "proposed")
     .map((q) => ({ id: q.id.toLowerCase(), title: q.title }));
   const listed = new Set(scheduled.map((q) => q.id));
   const others = [

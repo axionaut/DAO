@@ -53,7 +53,7 @@ function ScheduleForm() {
   const queryClient = useQueryClient();
   const { state, run, authenticated } = useTxAction();
 
-  const proposals = quests.filter((q) => q.status === "proposed");
+  const proposals = quests.filter((q) => q.stage === "proposed");
   // next free week: the day after the last scheduled quest ends
   const now = useNow(60_000);
   const nextStart = useMemo(() => {

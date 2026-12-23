@@ -12,14 +12,14 @@ import { ToggleGroup, ToggleGroupItem } from "@waveso/ui/toggle-group";
 import { QuestCard } from "@/quests/quest-card";
 import { useQuests, type Quest } from "@/quests/use-quests";
 
-type Filter = "all" | Quest["status"];
+type Filter = "all" | Quest["stage"];
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "ongoing", label: "Live" },
+  { value: "live", label: "Live" },
   { value: "upcoming", label: "Upcoming" },
-  { value: "past", label: "Ended" },
-  { value: "proposed", label: "Proposals" },
+  { value: "ended", label: "Ended" },
+  { value: "proposed", label: "Proposed" },
 ];
 
 const isFilter = (value: unknown): value is Filter =>
@@ -52,8 +52,8 @@ export function QuestsPage() {
   const visible = quests.filter(
     (quest) =>
       (filter === "all"
-        ? quest.status !== "proposed"
-        : quest.status === filter) &&
+        ? quest.stage !== "proposed"
+        : quest.stage === filter) &&
       (quest.title.toLowerCase().includes(q) ||
         quest.description.toLowerCase().includes(q)),
   );
@@ -73,7 +73,7 @@ export function QuestsPage() {
           </h2>
           <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center">
             <ToggleGroup
-              aria-label="Filter quests by status"
+              aria-label="Filter quests by stage"
               size="sm"
               // five filters are wider than a phone: they wrap instead of overflowing
               className="max-w-full flex-wrap"

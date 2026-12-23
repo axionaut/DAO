@@ -43,7 +43,7 @@ export interface SubmitEntryProps {
 export function SubmitEntry({ questId }: SubmitEntryProps) {
   const { submitEntry, lastHash } = useQuestWrites();
   const { quests, isLoading } = useQuests();
-  const live = quests.filter((q) => q.status === "ongoing");
+  const live = quests.filter((q) => q.stage === "live");
   const draft = useComposerDraft();
   const name = draft.title ?? "";
   const url = draft.link ?? "";

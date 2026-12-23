@@ -1,10 +1,10 @@
 import { Link } from "react-router";
 
+import type { Stage } from "@intuition-box/core/dao/stage";
 import { wholePercents } from "@intuition-box/core/quests/score-standings";
 import { NoValue } from "@intuition-box/ui/no-value";
 
 import { useQuestOutcome } from "./use-quest-outcome";
-import type { QuestStatus } from "./use-quests";
 
 const BARS = ["bg-primary", "bg-primary/60", "bg-primary/30"];
 const fmt = (n: number) =>
@@ -20,13 +20,13 @@ export function LiveSplit({
   questId,
   total,
   unit,
-  status,
+  stage,
   end,
 }: {
   questId: string;
   total: number;
   unit: string;
-  status: QuestStatus;
+  stage: Stage;
   /** the quest's end: past it, the split is the one at the close */
   end: Date | null;
 }) {
@@ -34,7 +34,7 @@ export function LiveSplit({
     useQuestOutcome({ questId, end });
   const winners = standings.filter((s) => s.split > 0);
   const percents = wholePercents(winners.map((w) => w.split));
-  const final = status === "past";
+  const final = stage === "ended";
 
   if (isLoading)
     return <p className="mt-5 text-sm text-muted">Counting member votes…</p>;

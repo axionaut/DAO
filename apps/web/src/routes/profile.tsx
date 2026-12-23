@@ -74,7 +74,7 @@ export default function Profile() {
     [members],
   );
   const openQuests = quests
-    .filter((q) => q.status === "upcoming" || q.status === "ongoing")
+    .filter((q) => q.stage === "upcoming" || q.stage === "live")
     .map((q) => ({ id: q.id, title: q.title }));
   const domainLabel = (id: Hex) =>
     delegations.collectionId &&

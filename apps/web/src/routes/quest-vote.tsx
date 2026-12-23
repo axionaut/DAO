@@ -40,8 +40,8 @@ export default function VotePage({ loaderData }: Route.ComponentProps) {
   });
   // an ended quest: same page, read-only, the members' votes as they stood at the close
   const { atom } = useQuestAtom(id);
-  const { status, end, timeZone } = questSchedule(atom?.as_subject_triples);
-  const closed = status === "past";
+  const { stage, end, timeZone } = questSchedule(atom?.as_subject_triples);
+  const closed = stage === "ended";
   const members = useQuestOutcome({ questId: id, end });
   const nameOf = useMemberNames();
   // what each winning entry gets: its place, its share of the reward and the amount

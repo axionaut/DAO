@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { STAGE_LABEL } from "@intuition-box/core/dao/stage";
 import {
   Autocomplete,
   AutocompleteCollection,
@@ -96,14 +97,6 @@ const PAGES: Command[] = [
   { value: "go-docs", label: "Docs", to: "/docs", icon: BookOpen },
 ];
 
-/** A quest's stage, as the quest list names it. */
-const STAGE: Record<string, string> = {
-  ongoing: "Live",
-  upcoming: "Upcoming",
-  past: "Ended",
-  proposed: "Proposed",
-};
-
 /** ⌘K on a Mac, Ctrl K elsewhere, even from a field. */
 const isModK = (e: KeyboardEvent) =>
   e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey;
@@ -160,7 +153,7 @@ export function CommandMenu() {
         label: q.title,
         to: `/quests/${q.id}/overview`,
         icon: LayoutGrid,
-        hint: STAGE[q.status],
+        hint: STAGE_LABEL[q.stage],
       })),
     },
   ].filter((g) => g.items.length > 0);
