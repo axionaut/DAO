@@ -1,9 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import type {
   AtlasSignals,
   Attribute,
-  Relation,
   Who,
 } from "@intuition-box/core/delegation/atlas-signals";
 import { Button } from "@waveso/ui/button";
@@ -16,19 +15,12 @@ import { Skeleton } from "@waveso/ui/skeleton";
 import { ChevronRight } from "lucide-react";
 
 import { PersonLink } from "@/components/person-link";
-import { Faces } from "@/delegation/delegate-reputation";
+import { Faces } from "@/delegation/faces";
 import { isAttested } from "@/delegation/is-attested";
 import { namedFirst } from "@/delegation/named-first";
-import { PROOF_ORDER } from "@/delegation/proof-order";
+import { RELATION_LABEL, RELATION_ORDER } from "@/delegation/relations";
 import { useAttesterNames } from "@/delegation/use-attester-names";
 import type { DelegateReputation } from "@/delegation/use-delegate-reputation";
-
-const RELATION_LABEL: Record<Relation, string> = {
-  trust: "Trusted by",
-  collaborates: "Collaborated with",
-  follow: "Followed by",
-  interacted: "Interacted with",
-};
 
 /** Skills or tools listed before one asks for the rest. */
 const ATTRIBUTES_SHOWN = 5;
@@ -36,19 +28,29 @@ const ATTRIBUTES_SHOWN = 5;
 const LIST =
   "divide-y divide-line overflow-hidden rounded-lg border border-edge bg-surface text-sm";
 
+/** Whether it is in a dialog, over something one is in the middle of. */
+const InDialog = createContext(false);
+
 export interface PersonReputationProps {
   reputation: DelegateReputation;
   isLoading: boolean;
+  /**
+   * In a dialog, over a choice or an edit in progress: its first line is open,
+   * and people's pages open in a new tab, so nothing is lost.
+   */
+  isInDialog?: boolean;
 }
 
 /**
  * What other accounts say of someone on Atlas, a line each: who trusts them or
  * worked with them, then their skills and tools with who endorses each. A line
- * opens onto the people behind its number, and each leads to their page.
+ * opens onto the people behind its number, and each leads to their page. It is
+ * the one detailed view of a person (ADR 0143).
  */
 export function PersonReputation({
   reputation,
   isLoading,
+  isInDialog = false,
 }: PersonReputationProps) {
   const { atlas } = reputation;
   if (!atlas)
@@ -59,7 +61,11 @@ export function PersonReputation({
     );
   if (!isAttested(atlas))
     return <Note>Nobody has said anything of them on Atlas yet.</Note>;
-  return <Said atlas={atlas} names={reputation.names} />;
+  return (
+    <InDialog value={isInDialog}>
+      <Said atlas={atlas} names={reputation.names} />
+    </InDialog>
+  );
 }
 
 function Note({ children }: { children: ReactNode }) {
@@ -74,21 +80,23 @@ function Said({
   names: DelegateReputation["names"];
 }) {
   const nameOf = useAttesterNames(atlas, names);
-  const relations = PROOF_ORDER.filter((r) => atlas[r].accounts.length > 0);
+  const isInDialog = useContext(InDialog);
+  const relations = RELATION_ORDER.filter((r) => atlas[r].accounts.length > 0);
   return (
     <div className="space-y-6">
       <Note>
         From Atlas, on mainnet and testnet. Anyone can write one. Members have a
-        green ring.
+        green ring.{isInDialog && " A name opens their page in a new tab."}
       </Note>
       {relations.length > 0 && (
         <ul className={LIST}>
-          {relations.map((relation) => (
+          {relations.map((relation, i) => (
             <Line
               key={relation}
               label={RELATION_LABEL[relation]}
               who={atlas[relation]}
               nameOf={nameOf}
+              isOpen={isInDialog && i === 0}
             >
               <Count who={atlas[relation]} />
             </Line>
@@ -172,7 +180,7 @@ function Tally({ attribute }: { attribute: Attribute }) {
   return (
     <>
       {endorsed > 0 && (
-        <span className="text-primary">
+        <span className="text-success">
           <span className="sr-only">Endorsed by </span>
           <span aria-hidden>+</span>
           {endorsed}
@@ -200,12 +208,15 @@ function Line({
   who,
   against,
   nameOf,
+  isOpen = false,
   children,
 }: {
   label: string;
   who: Who;
   against?: Who;
   nameOf: (address: string) => string;
+  /** Open to start with. */
+  isOpen?: boolean;
   /** The number, at the end of the line. */
   children: ReactNode;
 }) {
@@ -221,7 +232,7 @@ function Line({
     return <li className={ROW}>{line}</li>;
   return (
     <li>
-      <Collapsible>
+      <Collapsible defaultOpen={isOpen}>
         <CollapsibleTrigger
           className={`group/line motion-color hover:bg-highlighted focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden focus-visible:ring-inset ${ROW}`}
         >
@@ -255,6 +266,7 @@ function People({
   who: Who;
   nameOf: (address: string) => string;
 }) {
+  const isInDialog = useContext(InDialog);
   if (who.accounts.length === 0) return null;
   const members = new Set(who.members);
   return (
@@ -265,6 +277,7 @@ function People({
             address={account}
             name={nameOf(account)}
             isMember={members.has(account)}
+            isNewTab={isInDialog}
           />
         </li>
       ))}

@@ -1,11 +1,12 @@
 # 0143. A member is a row of the view, and their card is their page
 
-**Status:** Proposed (Claude, 2026-12-23, asked for by Saulo). Amends 0084 for the Members page. The
-page of one person was reworked the same day, see below.
+**Status:** Accepted (Wieedze, 2026-12-23), as proposed by Claude and asked for by Saulo. Amends 0084,
+and 0086 for where its note is. The page of one person was reworked the same day, see below.
 **Date:** 2026-12-23
 **Details:** `apps/web/src/members/members-page.tsx`, `apps/web/src/members/person-page.tsx`,
-`apps/web/src/members/person-reputation.tsx`, `apps/web/src/members/member-properties.tsx`,
-`apps/web/src/voting/stake-view.tsx`
+`apps/web/src/members/person-reputation.tsx`, `apps/web/src/members/person-dialog.tsx`,
+`apps/web/src/members/member-properties.tsx`, `apps/web/src/delegation/delegate-card.tsx`,
+`apps/web/src/delegation/relations.ts`, `apps/web/src/voting/stake-view.tsx`
 
 ## Context
 
@@ -34,7 +35,15 @@ membership is one of them. A nomination is its proposed stage, and a member is a
 - **"Stake on several"**, beside each stage's name, opens the sliders the page had, on the members or
   on the people nominated.
 - **The interim rule is folded** to its first line, with the approvers inside.
-- **"Voices I carry" and the onboarding keep the cards of 0084.**
+- **"Voices I carry" and the onboarding keep the cards of 0084, as the summary one chooses from.** The
+  card no longer grows into lists of its own.
+- **There is one detailed view of a person**, what others say of them, as on their page. Wieedze asked
+  for it when accepting this decision. "See who" on a card, and on each delegate of "My delegates",
+  opens it in a dialog, so the choice, the filters or the shares being edited stay as they were. There
+  it opens on the people who trust them, a name opens their page in a new tab, and the note of 0086
+  comes first.
+- **What people say of each other has one set of words**, on the page, the cards, the filters, the
+  picker and "My delegates". "Followed by" replaces "followers", and one note says where it comes from.
 
 ## Alternatives considered
 
@@ -43,6 +52,10 @@ membership is one of them. A nomination is its proposed stage, and a member is a
 - **Bare rows, a name and a status.** What 0084 set out to avoid.
 - **Rows that unfold into the card.** Nobody could be linked to, and the staking on one person would
   have no place.
+- **The lists of the opened card kept beside the page's.** The same people shown two ways, in different
+  words, to be kept in step.
+- **"See who" as a link to their page.** Leaving loses the search and the filters of the onboarding, and
+  the shares not signed yet.
 - **The `DelegateCard` opened as the page of one person**, as it was first built. Its counts were four
   lists that scrolled inside the page, the names led nowhere, and the question one came for was two
   screens down.

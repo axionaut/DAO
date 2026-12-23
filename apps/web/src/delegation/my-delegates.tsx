@@ -1163,9 +1163,11 @@ export function MyDelegates({
                 </div>
                 <div className="mt-3 space-y-2 pl-11">
                   <DelegateReputation
+                    address={r.delegate}
+                    name={nameOf(r.delegate)}
+                    isMember={isMember(r.delegate)}
                     reputation={reputation.of(r.delegate)}
                     memberCount={memberCount}
-                    name={nameOf(r.delegate)}
                   />
                   <DelegateSignal view={signalView(r.delegate)} />
                 </div>

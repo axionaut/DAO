@@ -34,12 +34,13 @@ const SILENCE: AtlasSignals = {
   tools: [],
 };
 
-const show = (atlas?: AtlasSignals, isLoading = false) =>
+const show = (atlas?: AtlasSignals, isLoading = false, isInDialog = false) =>
   render(
     <MemoryRouter>
       <PersonReputation
         reputation={{ carried: undefined, atlas, names: {} }}
         isLoading={isLoading}
+        isInDialog={isInDialog}
       />
     </MemoryRouter>,
   );
@@ -65,6 +66,33 @@ describe("What others say of someone", () => {
     expect(
       screen.getByRole("link", { name: "two.box" }).getAttribute("href"),
     ).toBe(`/members/${B}`);
+  });
+
+  it("loses nothing in a dialog: names open a new tab, and it opens on who trusts them", () => {
+    show(
+      {
+        ...SILENCE,
+        trust: { accounts: [B], members: [] },
+        follow: { accounts: [C], members: [] },
+      },
+      false,
+      true,
+    );
+    // the first line alone is open
+    expect(people()).toEqual(["two.box"]);
+    fireEvent.click(line(/Followed by/));
+    for (const link of screen.getAllByRole("link"))
+      expect(link.getAttribute("target")).toBe("_blank");
+    expect(
+      screen.getByText(/A name opens their page in a new tab/),
+    ).toBeTruthy();
+  });
+
+  it("stays in the same tab on their page", () => {
+    show({ ...SILENCE, trust: { accounts: [B], members: [] } });
+    fireEvent.click(line(/Trusted by/));
+    expect(screen.getByRole("link").getAttribute("target")).toBeNull();
+    expect(screen.queryByText(/new tab/)).toBeNull();
   });
 
   it("says who endorses a skill, and who opposes it", () => {

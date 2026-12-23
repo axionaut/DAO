@@ -250,7 +250,8 @@ ADR 0153).
 - **An admin schedules a proposal in its panel** (ADR 0171), with its days and its reward, so nothing in
   the menu is for admins only any more.
 - **A person is on the same layout** (ADR 0143), with the question first on a nomination and last on a
-  member. The names on it lead to other people's pages.
+  member. The names on it lead to other people's pages. What others say of them is the one detailed view
+  of a person, which the delegate cards and "My delegates" open in a dialog.
 - **The browser's tab names the item.**
 - **Every item has its activity** (ADR 0170), and `/activity` holds the whole DAO's by day, or one
   type's. One transaction is one line, and an admin's stake on a membership reads "approved".
