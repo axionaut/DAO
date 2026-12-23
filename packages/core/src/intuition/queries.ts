@@ -80,8 +80,7 @@ export type PositionLite = {
 export type SubjectTriple = {
   term_id: string;
   creator_id: string;
-  /** read with one atom (`GET_ATOM`), not with a list */
-  created_at?: string;
+  created_at: string;
   predicate: AtomLite | null;
   object: AtomLite | null;
   /** the listed admins' FOR positions, default curve (`$admins`) */
@@ -163,6 +162,7 @@ export const GET_TRIPLES_DETAILED = /* GraphQL */ `
         as_subject_triples {
           term_id
           creator_id
+          created_at
           predicate {
             ${ATOM_FIELDS}
           }
@@ -276,11 +276,6 @@ export const GET_ATOM = /* GraphQL */ `
   query GetAtom($termId: String!, $curveId: numeric!, $admins: [String!] = []) {
     atom(term_id: $termId) {
       ${ATOM_FIELDS}
-      creator {
-        id
-        label
-        image
-      }
       term {
         vaults(where: { curve_id: { _eq: $curveId } }) {
           ${VAULT_FIELDS}
@@ -301,10 +296,7 @@ export const GET_ATOM = /* GraphQL */ `
     }
   }
 `;
-export type AtomFull = AtomWithTriples & {
-  creator: { id: string; label: string; image: string | null } | null;
-};
-export type GetAtomData = { atom: AtomFull | null };
+export type GetAtomData = { atom: AtomWithTriples | null };
 export type GetAtomVars = {
   termId: string;
   curveId: string;

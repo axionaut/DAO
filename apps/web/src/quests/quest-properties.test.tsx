@@ -50,6 +50,7 @@ describe("QuestProperties", () => {
   it("shows a timestamp quest on its UTC days: the end second 23:59:59 UTC stays on the last day", () => {
     render(
       <QuestProperties
+        proposer="zet.box"
         quest={quest({
           startDate: "2026-12-08T00:00:00.000Z",
           endDate: "2026-12-14T23:59:59.999Z",
@@ -69,7 +70,12 @@ describe("QuestProperties", () => {
   it("shows an IPFS quest in local days", () => {
     const startDate = new Date(2026, 10, 30).toISOString();
     const endDate = new Date(2026, 11, 7, 0, 0, 0, -1).toISOString();
-    render(<QuestProperties quest={quest({ startDate, endDate })} />);
+    render(
+      <QuestProperties
+        proposer="zet.box"
+        quest={quest({ startDate, endDate })}
+      />,
+    );
     expect(
       screen.getByText(`${day(startDate)} → ${day(endDate)}`),
     ).toBeTruthy();
@@ -83,17 +89,26 @@ describe("QuestProperties", () => {
       endDate: "2026-12-18T12:00:00Z",
     };
     const { rerender } = render(
-      <QuestProperties quest={quest({ ...dates, stage: "upcoming" })} />,
+      <QuestProperties
+        proposer="zet.box"
+        quest={quest({ ...dates, stage: "upcoming" })}
+      />,
     );
     expect(screen.getByText("250 USDC")).toBeTruthy();
     expect(screen.getByText("Starts in 2 days")).toBeTruthy();
-    rerender(<QuestProperties quest={quest({ ...dates, stage: "live" })} />);
+    rerender(
+      <QuestProperties
+        proposer="zet.box"
+        quest={quest({ ...dates, stage: "live" })}
+      />,
+    );
     expect(screen.getByText("Ends in 8 days")).toBeTruthy();
   });
 
   it("shows what a proposal gathered, who proposed it, and no reward yet", () => {
     render(
       <QuestProperties
+        proposer="zet.box"
         quest={quest({
           stage: "proposed",
           support: {
@@ -107,14 +122,17 @@ describe("QuestProperties", () => {
     );
     expect(screen.getByText("0.189 FOR, 0.0196 AGAINST")).toBeTruthy();
     expect(screen.getByText("You’re FOR")).toBeTruthy();
-    expect(screen.getByText(/Proposed by 0x0000…00Aa/)).toBeTruthy();
+    expect(screen.getByText("Proposed by zet.box")).toBeTruthy();
     expect(screen.queryByText("250 USDC")).toBeNull();
   });
 
   it("says a proposal nobody staked on has no stake", () => {
     const none = { for: 0n, against: 0n, backers: 0, mine: null };
     render(
-      <QuestProperties quest={quest({ stage: "proposed", support: none })} />,
+      <QuestProperties
+        proposer="zet.box"
+        quest={quest({ stage: "proposed", support: none })}
+      />,
     );
     expect(screen.getByText("No stake yet")).toBeTruthy();
   });

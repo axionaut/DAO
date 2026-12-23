@@ -46,6 +46,7 @@ const ipfsDate = (
 ): SubjectTriple => ({
   term_id: `0x${"1".repeat(64)}`,
   creator_id: creator,
+  created_at: "2026-11-01T00:00:00Z",
   predicate: atom(predicate),
   object: atom(day),
 });
@@ -118,6 +119,7 @@ describe("questSchedule, timestamp atoms (ADR 0002)", () => {
   const stamp = (predicate: string, seconds: number): SubjectTriple => ({
     term_id: `0x${"2".repeat(64)}`,
     creator_id: STRANGER,
+    created_at: "2026-11-01T00:00:00Z",
     predicate: atom(predicate),
     object: atom(String(seconds), {
       data: String(seconds),
@@ -146,6 +148,7 @@ describe("questLaterDates: another admin's later dates, for the admin whose own 
   const held = (seconds: string, account: string): SubjectTriple => ({
     term_id: `0x${"2".repeat(64)}`,
     creator_id: account,
+    created_at: "2026-11-01T00:00:00Z",
     predicate: atom("starts_on"),
     object: atom(seconds, { data: seconds }),
     positions: [{ account_id: account, curve_id: "1", shares: "1" }],

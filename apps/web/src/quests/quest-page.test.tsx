@@ -16,7 +16,7 @@ const PROPOSER = "0x00000000000000000000000000000000000000Aa";
 
 const read = vi.fn<() => object>();
 const schedule = vi.fn<() => object>();
-const entries = vi.fn<() => object[]>();
+const entries = vi.fn<(questId?: string) => object[]>();
 const outcome = vi.fn<() => object>();
 const isAdmin = vi.fn<() => boolean>();
 vi.mock("./use-quests", async (original) => ({
@@ -25,7 +25,9 @@ vi.mock("./use-quests", async (original) => ({
   questSchedule: () => schedule(),
 }));
 vi.mock("./use-quest-triples", () => ({
-  useQuestTriples: () => ({ triplesData: { triples: entries() } }),
+  useQuestTriples: ({ questId }: { questId?: string }) => ({
+    triplesData: { triples: entries(questId) },
+  }),
 }));
 vi.mock("./use-quest-outcome", () => ({ useQuestOutcome: () => outcome() }));
 vi.mock("./use-is-admin", () => ({
@@ -158,6 +160,24 @@ beforeEach(() => {
 });
 
 describe("A quest's page", () => {
+  it("reads the entries once there can be some", () => {
+    for (const [stage, asked] of [
+      ["proposed", undefined],
+      ["upcoming", undefined],
+      ["live", ID],
+      ["ended", ID],
+    ] as const) {
+      entries.mockClear();
+      const { unmount } = open(stage);
+      // the proposals themselves are the entries of the list
+      const ids = entries.mock.calls
+        .map(([id]) => id)
+        .filter((id) => id !== "0xlist");
+      expect(new Set(ids), stage).toEqual(new Set([asked]));
+      unmount();
+    }
+  });
+
   it("names the quest, in the tab too, and leads to its brief", () => {
     open("ended");
     expect(

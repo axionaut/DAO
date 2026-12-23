@@ -1,5 +1,5 @@
 import type { Stage } from "@intuition-box/core/dao/stage";
-import type { AtomFull } from "@intuition-box/core/intuition/queries";
+import type { AtomWithTriples } from "@intuition-box/core/intuition/queries";
 import {
   BEST_OF,
   QUEST_COLLECTION,
@@ -27,7 +27,7 @@ import { questLaterDates } from "./use-quests";
 const DAY = 24 * 60 * 60 * 1000;
 
 export interface QuestPanelProps {
-  quest: AtomFull;
+  quest: AtomWithTriples;
   stage: Stage;
   start?: Date | null;
   end?: Date | null;

@@ -22,11 +22,19 @@ import {
   type LaterDateHolder,
   type ScheduleTriple,
 } from "@intuition-box/core/quests/schedule";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import {
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { getAddress } from "viem";
 
 import { useCurveId } from "@/intuition/multivault";
-import { useIntuitionQuery } from "@/intuition/use-intuition-query";
+import {
+  intuitionKey,
+  useIntuitionQuery,
+} from "@/intuition/use-intuition-query";
 import { QUEST_ADMINS } from "@/lib/constants";
 import { useNow } from "@/lib/use-now";
 
@@ -133,6 +141,9 @@ export function questLaterDates(
   return laterDateHolders(held, getAddress(account));
 }
 
+/** What the list of quests is cached under, for the page of one of them. */
+const LIST = "quests";
+
 /** Every quest: triples `(quest, "best of", "Intuition.box Quest")`, from anyone, one per quest. */
 function useQuestClaims(enabled: boolean) {
   const curveId = useCurveId();
@@ -141,7 +152,7 @@ function useQuestClaims(enabled: boolean) {
     isLoading,
     error,
   } = useIntuitionQuery<GetTriplesDetailedData, GetTriplesDetailedVars>(
-    ["quests"],
+    [LIST],
     GET_TRIPLES_DETAILED,
     {
       where: {
@@ -227,16 +238,45 @@ export function useQuests(options: { enabled?: boolean } = {}) {
   return { quests, isLoading, error };
 }
 
-/** One quest atom (by bytes32 term_id) + its IPFS JSON (description). */
+/** A quest as the list holds it, and when that was read: now, while a list on the page keeps it live. */
+function listedQuest(queryClient: QueryClient, termId?: string) {
+  const lists = queryClient
+    .getQueryCache()
+    .findAll({ queryKey: intuitionKey(LIST) });
+  for (const list of lists) {
+    // only `useQuestClaims` writes under this key
+    const data = list.state.data as GetTriplesDetailedData | undefined;
+    const atom = data?.triples.find(
+      (t) => t.subject?.term_id === termId,
+    )?.subject;
+    if (atom)
+      return {
+        data: { atom },
+        readAt: list.isActive() ? Date.now() : list.state.dataUpdatedAt,
+      };
+  }
+  return undefined;
+}
+
+/**
+ * One quest atom (by bytes32 term_id) + its IPFS JSON (description). Opened
+ * from the list, it is there at once.
+ */
 export function useQuestAtom(termId: string | undefined) {
   const curveId = useCurveId();
   const valid = isTermId(termId);
 
+  const queryClient = useQueryClient();
   const atomQuery = useIntuitionQuery<GetAtomData, GetAtomVars>(
     ["quest-atom"],
     GET_ATOM,
     { termId: termId ?? "", curveId, admins: SCHEDULE_ADMINS },
-    { enabled: valid },
+    {
+      enabled: valid,
+      staleTime: 30_000,
+      initialData: () => listedQuest(queryClient, termId)?.data,
+      initialDataUpdatedAt: () => listedQuest(queryClient, termId)?.readAt,
+    },
   );
   const atom = atomQuery.data?.atom ?? null;
   const ipfsQuery = useQuery(ipfsQueryOptions(atom?.data));

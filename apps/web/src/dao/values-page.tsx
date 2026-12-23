@@ -5,6 +5,7 @@ import { ProposedBy } from "@/components/proposed-by";
 import { SupportBar } from "@/components/support-bar";
 import { useComposerHref } from "@/components/use-composer-href";
 import { ViewNote } from "@/components/view";
+import { useAccountNames } from "@/members/use-account-names";
 import { StakeView } from "@/voting/stake-view";
 
 import { CLAIM_VIEW, itemOf } from "./claim-view";
@@ -29,6 +30,7 @@ export interface ValuesPageProps {
 /** What intuition.box stands for: the values anyone proposes, and what each one gathered. */
 export function ValuesPage({ userAddress }: ValuesPageProps) {
   const { items, claims, standings, isLoading, error } = useValues(userAddress);
+  const { nameOf } = useAccountNames(items.map((value) => value.proposer));
   const proposeHref = useComposerHref("value");
   const turnout = `${standings.memberVoters} of ${standings.members.length} members voted`;
   // before a first member votes, every value would say 0%
@@ -71,7 +73,7 @@ export function ValuesPage({ userAddress }: ValuesPageProps) {
                   <MemberShare share={value.memberShare} turnout={turnout} />
                 )}
                 <SupportBar support={value.support} />
-                <ProposedBy item={value} />
+                <ProposedBy item={value} name={nameOf(value.proposer)} />
               </>
             )}
             empty={() => (

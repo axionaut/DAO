@@ -5,6 +5,7 @@ import type { Stage } from "@intuition-box/core/dao/stage";
 import { ButtonLink } from "@/components/button-link";
 import { useComposerHref } from "@/components/use-composer-href";
 import { ViewNote } from "@/components/view";
+import { useAccountNames } from "@/members/use-account-names";
 import { StakeView } from "@/voting/stake-view";
 
 import { QuestProperties } from "./quest-properties";
@@ -30,6 +31,7 @@ export interface QuestsPageProps {
 export function QuestsPage({ userAddress }: QuestsPageProps) {
   const { quests, isLoading, error } = useQuests();
   const support = useQuestSupport(userAddress);
+  const { nameOf } = useAccountNames(quests.map((quest) => quest.proposer));
   const items: QuestItem[] = quests.map((quest) => ({
     ...quest,
     support: support.supportOf(quest.id),
@@ -63,7 +65,12 @@ export function QuestsPage({ userAddress }: QuestsPageProps) {
             isLoading={isLoading}
             me={userAddress}
             href={(quest) => `/quests/${quest.id}`}
-            properties={(quest) => <QuestProperties quest={quest} />}
+            properties={(quest) => (
+              <QuestProperties
+                quest={quest}
+                proposer={nameOf(quest.proposer)}
+              />
+            )}
             cover={(quest) => quest.image}
             empty={(stage) => <NoQuest stage={stage} />}
             claims={support.claims}

@@ -64,7 +64,11 @@ const VotePage = ({ loaderData }: Route.ComponentProps) => {
       orderBy: QUEST_TRIPLES_ORDER_BY,
     },
     // keep showing the previous results while a new filter loads
-    { placeholderData: (prev) => prev, live: true },
+    {
+      placeholderData: (prev) => prev,
+      live: true,
+      isOwn: !!userAddress,
+    },
   );
 
   // Options come from the dropdowns, so labels match exactly.

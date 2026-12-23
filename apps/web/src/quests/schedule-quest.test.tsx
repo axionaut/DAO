@@ -1,4 +1,4 @@
-import type { AtomFull } from "@intuition-box/core/intuition/queries";
+import type { AtomWithTriples } from "@intuition-box/core/intuition/queries";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +47,7 @@ const show = (claims: object[] = []) =>
               label: "Give actionable feedback",
               as_subject_triples: claims,
               // only the fields the form reads
-            } as unknown as AtomFull
+            } as unknown as AtomWithTriples
           }
         />
       </RenderedAt>

@@ -37,7 +37,7 @@ export function useDaoClaims(kind: DaoClaimKind, userAddress?: string) {
       limit: 250, // the indexer returns at most 250 rows
       orderBy: QUEST_TRIPLES_ORDER_BY,
     },
-    { live: true },
+    { live: true, isOwn: !!userAddress },
   );
 }
 

@@ -54,7 +54,7 @@ export function useQuestTriples({
       limit: MAX_TRIPLES,
       orderBy: QUEST_TRIPLES_ORDER_BY,
     },
-    { enabled: !!questId, live: true },
+    { enabled: !!questId, live: true, isOwn: !!userAddress },
   );
 
   return {

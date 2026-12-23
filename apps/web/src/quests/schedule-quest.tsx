@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 
-import type { AtomFull } from "@intuition-box/core/intuition/queries";
+import type { AtomWithTriples } from "@intuition-box/core/intuition/queries";
 import { DEFAULT_REWARD } from "@intuition-box/core/quests/constants";
 import {
   isCalendarDay,
@@ -44,7 +44,7 @@ const LAST_DAY = "9999-12-31";
 
 export interface ScheduleQuestProps {
   /** A proposal, with what admins have claimed about it. */
-  quest: AtomFull;
+  quest: AtomWithTriples;
 }
 
 /**

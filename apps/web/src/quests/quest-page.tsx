@@ -1,7 +1,7 @@
 import { useReducer, type ReactNode } from "react";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
-import type { AtomFull } from "@intuition-box/core/intuition/queries";
+import type { AtomWithTriples } from "@intuition-box/core/intuition/queries";
 import { Skeleton } from "@waveso/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 
@@ -66,7 +66,7 @@ function Quest({
   ipfs,
   userAddress,
 }: {
-  atom: AtomFull;
+  atom: AtomWithTriples;
   ipfs: QuestIpfsData | null;
   userAddress?: string;
 }) {
@@ -78,8 +78,10 @@ function Quest({
     atom.as_subject_triples,
   );
   const reward = questReward(atom.as_subject_triples);
+  // entries come with the quest's week: a proposal has none to read
+  const hasEntries = stage === "live" || stage === "ended";
   const { triplesData: entries, error: entriesError } = useQuestTriples({
-    questId: id,
+    questId: hasEntries ? id : undefined,
     userAddress,
   });
   const submitHref = useComposerHref("entry", id);

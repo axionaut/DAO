@@ -37,6 +37,10 @@ vi.mock("@/voting/stake-distribution", () => ({
   ),
 }));
 
+vi.mock("@/members/use-account-names", () => ({
+  useAccountNames: () => ({ nameOf: () => "zet.box" }),
+}));
+
 const quest = (id: string, change: Partial<Quest>): Quest => ({
   id,
   title: id,
@@ -173,6 +177,11 @@ describe("The quests", () => {
     field.focus();
     fireEvent.keyDown(field, { key: "j" });
     expect(document.activeElement).toBe(field);
+  });
+
+  it("names who proposed each one", () => {
+    renderAt("?stage=proposed");
+    expect(screen.getAllByText("Proposed by zet.box")).toHaveLength(2);
   });
 
   it("stakes on the proposals together, and only on them", () => {
