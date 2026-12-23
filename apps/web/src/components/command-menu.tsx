@@ -15,8 +15,12 @@ import { Dialog, DialogContent, DialogTitle } from "@waveso/ui/dialog";
 import { Kbd } from "@waveso/ui/kbd";
 import {
   BookOpen,
+  ChartPie,
   CircleUserRound,
   Flag,
+  Gem,
+  House,
+  Landmark,
   LayoutGrid,
   Link2,
   Megaphone,
@@ -53,13 +57,16 @@ interface CommandGroup {
 }
 
 const PAGES: Command[] = [
-  { value: "go-quests", label: "Quests", to: "/", icon: LayoutGrid },
+  { value: "go-home", label: "Home", to: "/", icon: House },
+  { value: "go-activity", label: "Activity", to: "/activity", icon: Zap },
+  { value: "go-quests", label: "Quests", to: "/quests", icon: LayoutGrid },
   {
     value: "go-proposals",
     label: "Proposals",
     to: "/proposals",
     icon: Megaphone,
   },
+  { value: "go-values", label: "Values", to: "/values", icon: Gem },
   { value: "go-members", label: "Members", to: "/members", icon: Users },
   {
     value: "go-delegations",
@@ -67,7 +74,13 @@ const PAGES: Command[] = [
     to: "/delegations",
     icon: Link2,
   },
-  { value: "go-activity", label: "Activity", to: "/activity", icon: Zap },
+  {
+    value: "go-treasury",
+    label: "Treasury",
+    to: "/treasury",
+    icon: Landmark,
+  },
+  { value: "go-budget", label: "Budget", to: "/budget", icon: ChartPie },
   {
     value: "go-profile",
     label: "Profile",
@@ -123,6 +136,18 @@ export function CommandMenu() {
       label: "Submit an entry",
       to: useComposerHref("entry"),
       icon: Flag,
+    },
+    {
+      value: "new-value",
+      label: "Propose a value",
+      to: useComposerHref("value"),
+      icon: Gem,
+    },
+    {
+      value: "new-budget",
+      label: "Propose a budget line",
+      to: useComposerHref("budget"),
+      icon: ChartPie,
     },
   ];
   const groups: CommandGroup[] = [

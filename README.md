@@ -1,12 +1,14 @@
-# Intuition.box Quest
+# intuition.box DAO
 
-One quest every week, $250 for three winners. Members take it on, and the community
-decides who wins, on the Intuition graph.
+The app where intuition.box members decide: what the DAO stands for (values), who its
+members are, where its budget goes, with its treasury in view. Quests are its first
+initiative: one quest every week, $250 for three winners, picked by the members' votes.
+Every decision is a claim on the Intuition graph, backed with a stake.
 
-Live: https://quest.dao.intuition.box · Explainer: https://explainer.dao.intuition.box
+Live: https://dao.intuition.box (until the move: https://quest.dao.intuition.box) · Explainer: https://explainer.dao.intuition.box
 
 Forked from [BuildProof](https://github.com/intuition-box/BuildProof) (hackathon
-voting on Intuition) and reworked for the Intuition.box Quest.
+voting on Intuition) and reworked for intuition.box, first as "Intuition.box Quest".
 
 ## How it works
 
@@ -41,6 +43,13 @@ Everything is a claim on [Intuition](https://intuition.systems), with one predic
 
 Test data: `cd packages/core && bun --env-file=../../apps/web/.env scripts/seed-testnet.ts` seeds testnet
 from ten OWS wallets (see the script header).
+
+Recommended setup for the test wallets: give each one **its own mnemonic** (`ows wallet create --name
+trust-testing-account4`), so that its name alone selects its key. If you derive them from one shared
+mnemonic instead, OWS signs at HD index 0 by default and every wallet signs as account 1 unless the
+index is passed (`--index 3` for account 4). In that case keep nothing of value and no identity you
+care about at index 0, and check the recovered signer before any transaction is sent (see "Test
+wallets" in `CLAUDE.md`).
 
 The labels live in `packages/core/src/quests/constants.ts`, the reads and writes in
 `apps/web/src/quests/ontology.ts`.

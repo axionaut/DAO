@@ -17,6 +17,7 @@ import {
 } from "@waveso/ui/select";
 import { toast } from "@waveso/ui/toast";
 
+import { ProposeClaimForm } from "@/dao/propose-claim-form";
 import { refreshAfterTx } from "@/intuition/indexer";
 import { NominateForm } from "@/members/nominate-form";
 import { ProposeQuestForm } from "@/quests/propose-quest-form";
@@ -39,6 +40,8 @@ const TYPES: { value: ComposerType; label: string }[] = [
   { value: "quest", label: "Quest proposal" },
   { value: "member", label: "Nomination" },
   { value: "entry", label: "Entry" },
+  { value: "value", label: "Value" },
+  { value: "budget", label: "Budget line" },
 ];
 
 const isComposerType = (value: unknown): value is ComposerType =>
@@ -61,11 +64,12 @@ const firstField = (body: HTMLElement | null) =>
 
 /**
  * The one editor that creates everything the DAO has: a quest proposal, a
- * nomination, an entry. It opens over the current page from `?new=<type>`,
- * so the New button, a link in Discord and `C` all open it, and the browser's
- * back button closes it. Picking another type swaps the form, and what was
- * typed stays in the draft. A publish runs here, not in the form, so closing
- * the composer while the wallet signs loses nothing.
+ * nomination, an entry, a value, a budget line. It opens over the current
+ * page from `?new=<type>`, so the New button, a link in Discord and `C` all
+ * open it, and the browser's back button closes it. Picking another type
+ * swaps the form, and what was typed stays in the draft. A publish runs here,
+ * not in the form, so closing the composer while the wallet signs loses
+ * nothing.
  */
 export function Composer() {
   const [params, setParams] = useSearchParams();
@@ -206,6 +210,10 @@ export function Composer() {
             {type === "quest" && <ProposeQuestForm />}
             {type === "member" && <NominateForm />}
             {type === "entry" && <SubmitEntry key={quest} questId={quest} />}
+            {type === "value" && <ProposeClaimForm key="value" kind="value" />}
+            {type === "budget" && (
+              <ProposeClaimForm key="budget" kind="budgetLine" />
+            )}
           </div>
         </ComposerContext>
       </DialogContent>

@@ -1,7 +1,52 @@
-# Intuition.box Quest: glossary
+# intuition.box DAO: glossary
 
-A weekly quest whose winners the Intuition.box members pick, on the Intuition graph. Anyone
-votes, and may lend their vote to someone else; members' votes pick the winners.
+The app where intuition.box members decide: its values, its members, its budget, and a weekly
+quest whose winners they pick, on the Intuition graph. Anyone stakes, and may lend their quest
+vote to someone else; members' votes pick the quest winners.
+
+## The DAO
+
+**DAO**: intuition.box, the organization the app serves. Its atom is `intuition.box`, the object
+of every membership, value and budget line claim. The app's name is "intuition.box DAO".
+_Avoid_: platform, Quest (as the app's name).
+
+**Area**: a part of the DAO that members decide, with its own page: quests, values, members,
+budget, treasury.
+_Avoid_: module, section, initiative (in the app's words).
+
+**Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`
+that anyone proposes and stakes FOR or AGAINST.
+_Avoid_: principle, rule.
+
+**Budget**: the $10,000 a month the DAO receives, and how it is split.
+_Avoid_: funding (for the split), treasury.
+
+**Split**: the parts of the monthly budget. The split today is documented and applied by the
+Safes' signers; it is not on-chain.
+_Avoid_: allocation, breakdown.
+
+**Budget line**: something the budget should pay for, as the claim
+`(budget line, is budget line of, intuition.box)` that anyone proposes and stakes on.
+_Avoid_: category, item, proposal (alone).
+
+**Signal**: what members' stakes on budget lines ask for: each line's part of the net support,
+shown as a part of the budget. It moves no money.
+_Avoid_: vote result, decision, allocation.
+
+**Treasury**: what the DAO holds, in two Safe accounts on Ethereum. Also the name of the Safe
+that receives the monthly funding.
+_Avoid_: wallet, vault (a vault is an Intuition term's).
+
+**Safe**: one of the DAO's two multisig accounts on Ethereum, Operations and Treasury. A
+transfer needs several signers.
+_Avoid_: multisig wallet, account (alone: the app's accounts are on Intuition).
+
+**Signer**: an owner of a Safe, shown as an address.
+_Avoid_: owner, admin (an admin schedules quests).
+
+**Internal transfer**: a transfer between the DAO's two Safes. It counts neither as money in
+nor as money out.
+_Avoid_: refill (in the code), self-transfer.
 
 ## Quests
 
@@ -68,6 +113,38 @@ its browser keys sign for; it signs the wallet's delegations and relays, and cas
 a link from the voting account (ADRs 0032, 0098). The framework's `DelegationManager` is another
 contract.
 _Avoid_: delegation manager, DM.
+
+**Agent key**: the key of a member's own agent, held in the agent's wallet on the member's
+computer. It is the only key that can use the member's ceilings (ADR 0102).
+_Avoid_: agent wallet, bot.
+
+**Agent delegation account**: the smart account a wallet owns alone, beside its voting account and its
+delegation account, which stands between the wallet and its agent key: the wallet's ceilings name
+it, and it gives the agent key its agent links (ADR 0106). 
+_Avoid_: agent wallet, agent multisig.
+
+**Agent signer**: the agent key once the member added it to the signers of their delegation
+account (ADR 0105). It then signs delegations, relays and votes as a browser key does. It is not
+a browser key and is not counted as one.
+
+**Ceiling**: the most a member's agent could ever do for one kind of action, signed once by the
+wallet in a terminal: a delegation from the wallet to its agent delegation account, usable by the agent key
+only (ADR 0102).
+_Avoid_: root delegation, max permission.
+
+**Agent link**: the limits a member's agent works under now: a delegation from the agent delegation account
+to the agent key, under a ceiling and never wider, signed by the wallet in the profile
+(ADR 0102). The skill calls it the "working link".
+_Avoid_: session, sub-delegation.
+
+**Setup code**, **link code**: the two texts that go between a member's agent and their profile:
+the setup code holds the signed ceilings, the link code the signed agent links. Neither holds a
+key. The agent and the profile hand them over themselves (**hand-over**, ADR 0104); the member
+pastes them only when that fails (ADR 0103).
+
+**Hand-over**: how the codes travel without the member: the agent opens the profile with the
+setup code in the address and a **return address** on the member's own computer, and the profile
+sends the link code there once limits are signed (ADR 0104).
 
 **Self-delegation**: retired by ADR 0012. It was the delegation from a voting account to its own
 wallet through which the wallet voted (ADR 0003); owners now vote directly.
