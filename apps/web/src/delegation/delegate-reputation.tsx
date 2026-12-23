@@ -177,10 +177,13 @@ export function Named({
         <span
           key={a}
           title={a}
-          className="inline-flex items-center gap-1.5 whitespace-nowrap"
+          // never wider than its column: a long name is cut, and its title has the address
+          className="inline-flex max-w-full items-center gap-1.5"
         >
           <AccountAvatar address={a} size="inline" member={members.has(a)} />
-          <span className={members.has(a) ? "text-primary" : "text-muted"}>
+          <span
+            className={`truncate ${members.has(a) ? "text-primary" : "text-muted"}`}
+          >
             {nameOf(a)}
           </span>
         </span>
