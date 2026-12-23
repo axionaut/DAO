@@ -1,6 +1,6 @@
 import { ValuePage } from "@/dao/value-page";
 import { getUser } from "@/lib/auth.server";
-import { pageMeta } from "@/lib/page-meta";
+import { itemMeta } from "@/lib/page-meta";
 import { skipQueryChanges } from "@/lib/skip-query-changes";
 
 import type { Route } from "./+types/value";
@@ -18,7 +18,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export const shouldRevalidate = skipQueryChanges;
 
 export const meta: Route.MetaFunction = ({ matches }) =>
-  pageMeta(
+  itemMeta(
     "Value",
     "What it means, who proposed it, and the stakes that say whether intuition.box should hold it.",
     matches,

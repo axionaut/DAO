@@ -169,7 +169,7 @@ function CastRow({
                 `${cast.quests.length} quests`
               ) : (
                 <Link
-                  to={`/quests/${cast.quests[0].id}/overview`}
+                  to={`/quests/${cast.quests[0].id}`}
                   className="text-contrast underline decoration-line underline-offset-2 hover:decoration-muted"
                 >
                   {cast.quests[0].label}
@@ -306,15 +306,64 @@ function HistoryChips({
   );
 }
 
+/** What an event did, in a sentence that starts with its account. */
+function ActivityText({
+  event,
+  isTheQuest,
+}: {
+  event: ActivityEvent;
+  /** it is about the quest whose page this is, not one of its entries */
+  isTheQuest: boolean;
+}) {
+  const side = sideLabel(event.side);
+  if (isTheQuest) {
+    if (event.kind === "submitted") return "proposed this quest";
+    if (event.kind === "voted") return <>staked {side} this quest</>;
+    if (event.kind === "withdrew")
+      return <>withdrew their {side} stake on this quest</>;
+    return (
+      <>
+        switched from {sideLabel(event.fromSide)} to {side} on this quest
+      </>
+    );
+  }
+  const submission = (
+    <span className="font-medium text-contrast">{event.submission.label}</span>
+  );
+  if (event.kind === "submitted") return <>submitted {submission}</>;
+  if (event.kind === "voted")
+    return (
+      <>
+        voted {side} {submission}
+      </>
+    );
+  if (event.kind === "withdrew")
+    return (
+      <>
+        withdrew their {side} vote on {submission}
+      </>
+    );
+  return (
+    <>
+      flipped their vote on {submission}: {sideLabel(event.fromSide)}{" "}
+      <span aria-hidden className="text-subtle">
+        →
+      </span>
+      <span className="sr-only">to</span> {side}
+    </>
+  );
+}
+
 function ActivityRow({
   event,
   now,
-  showQuest,
+  questId,
   fresh,
 }: {
   event: ActivityEvent;
   now: number;
-  showQuest: boolean;
+  /** the quest whose feed this is: its rows omit it */
+  questId?: string;
   fresh: boolean;
 }) {
   const styleKey =
@@ -322,10 +371,6 @@ function ActivityRow({
       ? `${event.kind}-${event.side}`
       : event.kind;
   const st = KIND_STYLE[styleKey];
-  const sideText = sideLabel(event.side);
-  const submission = (
-    <span className="font-medium text-contrast">{event.submission.label}</span>
-  );
 
   return (
     <li
@@ -349,32 +394,16 @@ function ActivityRow({
           >
             {accountName(event.account)}
           </a>{" "}
-          {event.kind === "submitted" && <>submitted {submission}</>}
-          {event.kind === "voted" && (
-            <>
-              voted {sideText} {submission}
-            </>
-          )}
-          {event.kind === "flipped" && (
-            <>
-              flipped their vote on {submission}: {sideLabel(event.fromSide)}{" "}
-              <span aria-hidden className="text-subtle">
-                →
-              </span>
-              <span className="sr-only">to</span> {sideText}
-            </>
-          )}
-          {event.kind === "withdrew" && (
-            <>
-              withdrew their {sideText} vote on {submission}
-            </>
-          )}
-          {showQuest && (
+          <ActivityText
+            event={event}
+            isTheQuest={event.submission.id === questId}
+          />
+          {!questId && (
             <>
               {" "}
               in{" "}
               <Link
-                to={`/quests/${event.quest.id}/overview`}
+                to={`/quests/${event.quest.id}`}
                 className="text-contrast underline decoration-line underline-offset-2 hover:decoration-muted"
               >
                 {event.quest.label}
@@ -407,29 +436,34 @@ function ActivityRow({
 /**
  * Live activity feed (submissions, votes, withdrawals). The delegated votes
  * of one transaction show as one cast block (ADR 0020, 0024, 0025).
- * - `questId`: only that quest; omit for every quest
+ * - `questId`: only that quest, from its proposal on; omit for every quest
  * - `account`: only that wallet's activity, its History, where chips filter
  *   the list by role (All, My votes, Cast for others, Cast for me)
- * - `compact`: short recap (no header, fewer rows) for cards
+ * - `compact`: a part of a page, under a heading of its size
+ * - `preview`: how many rows show before one asks for the rest
  */
 export function ActivityFeed({
   questId,
   account,
   limit = 50,
   compact = false,
+  preview,
   title = "Activity",
 }: {
   questId?: string;
   account?: string;
   limit?: number;
   compact?: boolean;
+  preview?: number;
   title?: string;
 }) {
   const { events, loading, status, freshIds, redeemedTxs } = useActivityFeed({
     questId,
+    withProposal: true,
     account,
     limit,
   });
+  const [isWhole, setIsWhole] = useState(false);
   const now = useNow();
   const castBy = useRedeemers(delegatedTxHashes(events));
   const [filter, setFilter] = useState<HistoryFilter>("all");
@@ -445,11 +479,13 @@ export function ActivityFeed({
     [account, items, filter],
   );
 
+  const visible = preview && !isWhole ? shown.slice(0, preview) : shown;
+
   return (
     <section aria-label={title} className="text-contrast">
       <div className="mb-3 flex items-center justify-between gap-3">
         {compact ? (
-          <h2 className="text-xl font-bold">{title}</h2>
+          <h2 className="text-xl font-semibold">{title}</h2>
         ) : (
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         )}
@@ -489,7 +525,7 @@ export function ActivityFeed({
               className="-mx-3 divide-y divide-line"
               aria-live="polite"
             >
-              {shown.map((item) =>
+              {visible.map((item) =>
                 item.kind === "cast" ? (
                   <CastRow
                     key={item.id}
@@ -503,12 +539,24 @@ export function ActivityFeed({
                     key={item.event.id}
                     event={item.event}
                     now={now}
-                    showQuest={!questId}
+                    questId={questId}
                     fresh={freshIds.has(item.event.id)}
                   />
                 ),
               )}
             </ol>
+          )}
+          {visible.length < shown.length && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => setIsWhole(true)}
+            >
+              {events.length < limit
+                ? `Show all ${shown.length}`
+                : `Show the last ${shown.length}`}
+            </Button>
           )}
         </>
       )}

@@ -18,8 +18,8 @@ export function ProposalSupport({
   const { claims, isLoading } = useQuestSupport(userAddress);
   return (
     <StakeOnOne
-      title="Support this proposal"
-      intro="Stake FOR if you want this to be the next quest, AGAINST if not. The most supported proposals get scheduled."
+      title="Should this be a next quest?"
+      intro="Stake FOR if you think so, AGAINST if not. The most supported proposals get scheduled."
       claims={
         claims && {
           ...claims,
@@ -30,7 +30,7 @@ export function ProposalSupport({
       missing="This proposal’s claim couldn’t be found."
       compare={{
         href: "/quests?stage=proposed",
-        label: "Compare all proposals",
+        label: "See every proposal",
       }}
       userAddress={userAddress}
     />

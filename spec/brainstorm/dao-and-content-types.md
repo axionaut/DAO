@@ -2,7 +2,7 @@
 
 Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
 built, without the `G` shortcuts and the prefilled `?new=` fields. The view engine (phase 4) holds
-the quests, the members, the values and the budget lines. The item page (phase 5) is started, for
+the quests, the members, the values and the budget lines. The item page (phase 5) holds the quests,
 the values and the budget lines. Owners: Saulo (product, words, navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
 [brainstorm/discord-notifications.md](discord-notifications.md), ADR 0098 (on-chain names keep
@@ -231,8 +231,8 @@ One layout for every content type, as Linear's issue page.
   set the reward, Decline) sits in the panel of a proposed item, so "Schedule a quest" leaves the
   menu.
 
-Today's quest tabs (Overview, Vote, Details, Activity) become sections of that one page, or stay
-as tabs (open point 4).
+The quest's tabs (Overview, Vote, Details, Activity) are sections of that one page (open point 4,
+ADR 0146).
 
 ### Started (2026-12-23)
 
@@ -240,8 +240,11 @@ as tabs (open point 4).
   narrow column the panel comes between what the item is and what one does with it.
 - **Staking on one item is a side and an amount** (ADR 0145), on the quest proposal's and the
   person's pages too.
-- **Not yet.** The activity. The quest and the person on the same layout. The decisions as actions.
-  The item's name in the browser's tab.
+- **A quest is one page** (ADR 0146), with the sections its stage calls for, and the activity from its
+  proposal on. An admin schedules a proposal from its panel.
+- **The browser's tab names the item.**
+- **Not yet.** The activity of a value, a budget line and a membership. The person on the same layout.
+  The scheduling in the page itself, so that it leaves the menu.
 
 ## The command menu
 
@@ -290,7 +293,7 @@ No `/app`. The app is the site.
 |---|---|
 | `/` | Home, the DAO now |
 | `/quests` | the quests view, with its filters in the query |
-| `/quests/<term ID>` | one quest, with its sections (`/quests/<term ID>/vote` while tabs stay) |
+| `/quests/<term ID>` | one quest, with its sections (`#entries`, `#results`, `#activity`) |
 | `/members/<address>` | one person, and their membership |
 | `/members`, `/delegations`, `/activity`, `/inbox`, `/profile` | the other views |
 | `/docs` | the documentation, as today |
@@ -357,7 +360,8 @@ One source of truth per idea, as `CLAUDE.md` asks.
    name follow.
 3. **Declined.** Whether a proposal can be declined on-chain (an admin's AGAINST stake, or a claim
    of its own), or simply stays proposed. Linear's canceled has no equivalent today.
-4. **The item page.** One page with sections, as Linear's (recommended), or today's tabs.
+4. **The item page.** One page with sections, as Linear's, or today's tabs. Settled on 2026-12-23,
+   one page (ADR 0146).
 5. **The list's default.** Compact rows, as Linear's, or the quest cards there were, and whether
    the board is the default for quests. Built as compact rows, to confirm.
 6. **The wallet.** At the bottom of the sidebar, with the account's face and menu (recommended),

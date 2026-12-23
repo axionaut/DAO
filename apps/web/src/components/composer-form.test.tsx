@@ -11,7 +11,7 @@ import { ComposerForm } from "./composer-form";
 const MADE: Published = {
   title: "Quest proposed",
   description: "Give actionable feedback",
-  href: "/quests/0x1/details",
+  href: "/quests/0x1",
   action: "Open the quest",
   hashes: [],
 };

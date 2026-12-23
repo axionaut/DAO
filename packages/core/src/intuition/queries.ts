@@ -80,6 +80,8 @@ export type PositionLite = {
 export type SubjectTriple = {
   term_id: string;
   creator_id: string;
+  /** read with one atom (`GET_ATOM`), not with a list */
+  created_at?: string;
   predicate: AtomLite | null;
   object: AtomLite | null;
   /** the listed admins' FOR positions, default curve (`$admins`) */
@@ -287,6 +289,7 @@ export const GET_ATOM = /* GraphQL */ `
       as_subject_triples {
         term_id
         creator_id
+        created_at
         predicate {
           ${ATOM_FIELDS}
         }

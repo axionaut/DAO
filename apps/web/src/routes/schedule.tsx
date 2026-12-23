@@ -103,7 +103,7 @@ function ScheduleForm() {
       await refreshAfterTx(queryClient, [lastHash()]);
       // the page stays while another admin's later schedule still counts: it says who must redeem it
       if (blocked.length > 0) setBlockers(blocked);
-      else void navigate(`/quests/${questId}/details`);
+      else void navigate(`/quests/${questId}`);
     });
   };
 
@@ -222,7 +222,7 @@ function ScheduleForm() {
         <ScheduleBlockers blockers={blockers} />
         {blockers.length > 0 && (
           <Link
-            to={`/quests/${questId}/details`}
+            to={`/quests/${questId}`}
             className="inline-block text-sm text-primary hover:underline"
           >
             Open the quest

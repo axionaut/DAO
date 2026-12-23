@@ -5,13 +5,15 @@ import type { DaoClaimKind } from "@intuition-box/core/dao/claims";
 import { STAGE_LABEL } from "@intuition-box/core/dao/stage";
 import type { GetTriplesWithPositionsData } from "@intuition-box/core/intuition/queries";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
-import { buttonVariants } from "@waveso/ui/button";
-import { Skeleton } from "@waveso/ui/skeleton";
 
-import { ItemPage, ItemProperty } from "@/components/item-page";
+import {
+  ItemPage,
+  ItemPageSkeleton,
+  ItemProperty,
+  MissingItem,
+} from "@/components/item-page";
 import { StageIcon } from "@/components/stage-icon";
 import { SupportBar } from "@/components/support-bar";
-import { ViewNote } from "@/components/view";
 import { useAccountNames } from "@/members/use-account-names";
 import { StakeOnOne } from "@/voting/stake-on-one";
 
@@ -44,30 +46,15 @@ export function ClaimPage({
   const words = CLAIM_WORDS[kind];
   const { nameOf } = useAccountNames([item?.proposer]);
 
-  if (isLoading) return <ClaimPageSkeleton />;
+  if (isLoading) return <ItemPageSkeleton kind={words.page.label} />;
   if (!item)
     return (
-      <div className="w-full py-6">
-        <h1 className="sr-only">{words.page.label}</h1>
-        <ViewNote
-          title={hasError ? "This page couldn’t be loaded" : words.missing}
-        >
-          <p>
-            {hasError
-              ? "Check your connection and refresh the page."
-              : "The link may be cut short, or lead to the other network."}
-          </p>
-          <Link
-            to={words.compare.href}
-            className={buttonVariants({
-              variant: "outline",
-              className: "mt-4",
-            })}
-          >
-            {words.compare.label}
-          </Link>
-        </ViewNote>
-      </div>
+      <MissingItem
+        title={words.missing}
+        hasError={hasError}
+        page={words.page}
+        others={words.compare}
+      />
     );
 
   const backers = item.support?.backers ?? 0;
@@ -112,34 +99,20 @@ export function ClaimPage({
         </>
       }
     >
-      <section className="rounded-lg border border-edge bg-surface p-4 sm:p-6">
-        <StakeOnOne
-          title={words.question}
-          intro={words.intro}
-          claims={
-            claims && {
-              ...claims,
-              triples: claims.triples.filter((t) => t.term_id === item.claimId),
-            }
+      <StakeOnOne
+        title={words.question}
+        intro={words.intro}
+        claims={
+          claims && {
+            ...claims,
+            triples: claims.triples.filter((t) => t.term_id === item.claimId),
           }
-          isLoading={false}
-          missing={words.missing}
-          compare={words.compare}
-          userAddress={userAddress}
-        />
-      </section>
+        }
+        isLoading={false}
+        missing={words.missing}
+        compare={words.compare}
+        userAddress={userAddress}
+      />
     </ItemPage>
-  );
-}
-
-/** The page's shape while its claim is read. */
-function ClaimPageSkeleton() {
-  return (
-    <div className="w-full space-y-6 py-6">
-      <Skeleton className="h-5 w-40 rounded-sm" />
-      <Skeleton className="h-9 w-80 max-w-full rounded-md" />
-      <Skeleton className="h-12 max-w-prose rounded-md" />
-      <Skeleton className="h-72 rounded-lg" />
-    </div>
   );
 }

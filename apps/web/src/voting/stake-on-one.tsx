@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import type { GetTriplesWithPositionsData } from "@intuition-box/core/intuition/queries";
@@ -29,11 +29,17 @@ export function StakeOnOne({
   compare,
   userAddress,
 }: StakeOnOneProps) {
+  const titleId = useId();
   return (
-    <div>
+    <section
+      aria-labelledby={titleId}
+      className="rounded-lg border border-edge bg-surface p-4 sm:p-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-contrast">{title}</h2>
+          <h2 id={titleId} className="text-xl font-semibold text-contrast">
+            {title}
+          </h2>
           <p className="mt-1 max-w-prose text-base leading-relaxed text-muted">
             {intro}
           </p>
@@ -58,6 +64,6 @@ export function StakeOnOne({
           <div className="py-6 text-muted">{missing}</div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

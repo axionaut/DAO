@@ -201,6 +201,8 @@ export const VotingPageView = ({
   };
 
   const visiblePages = getVisiblePages(currentPage, totalPages);
+  // a page of the smallest size holds them all: nothing to page through
+  const hasPages = data.length > Number(ROWS_PER_PAGE[0]);
 
   return (
     <div className="min-w-0 flex-1">
@@ -209,7 +211,7 @@ export const VotingPageView = ({
           when it doesn't */}
       <div className="relative mx-auto max-w-4xl min-w-0">
         {/* Main content */}
-        <div className="space-y-6 px-0 py-4 sm:p-4">
+        <div className="space-y-6 py-4">
           {/* Currency Toggle et Reset */}
           {!readOnly && (
             <CurrencyToggle
@@ -243,7 +245,7 @@ export const VotingPageView = ({
                     reorder.rows.current[index] = el;
                   }}
                   style={reorder.style(index)}
-                  className={`relative ${canDrag ? "pl-8 sm:pl-0" : ""} ${
+                  className={`relative ${canDrag ? "pl-8 @5xl:pl-0" : ""} ${
                     reorder.dragging === index
                       ? "z-20 cursor-grabbing"
                       : reorder.dragging !== null
@@ -257,7 +259,7 @@ export const VotingPageView = ({
                       {...reorder.handleProps(index)}
                       aria-label={`Move “${item.subject}”: drag, or use the arrow keys (position ${index + 1})`}
                       title="Drag to reorder"
-                      className="drag-handle absolute top-1/2 left-0 z-10 grid h-10 w-7 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-lg text-subtle motion-color hover:bg-highlighted hover:text-contrast focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-hidden active:cursor-grabbing sm:-left-9"
+                      className="drag-handle absolute top-1/2 left-0 z-10 grid h-10 w-7 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-lg text-subtle motion-color hover:bg-highlighted hover:text-contrast focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-hidden active:cursor-grabbing @5xl:-left-9"
                     >
                       <svg
                         aria-hidden
@@ -351,11 +353,16 @@ export const VotingPageView = ({
           </div>
         </div>
 
-        {/* Fixed container at bottom */}
-        <div className="sticky bottom-0 z-30 bg-linear-to-t from-foundation via-foundation/95 to-transparent p-4">
-          <div className="mx-auto max-w-4xl">
-            {!readOnly && operationsPanel}
-            <div className={readOnly ? "hidden" : "mb-4 flex justify-center"}>
+        {/* the vote and the pages, at the bottom of the screen while the list runs past it */}
+        <div
+          className={cn(
+            "sticky bottom-0 z-30 space-y-4 bg-linear-to-t from-foundation via-foundation/95 to-transparent p-4",
+            readOnly && !hasPages && "hidden",
+          )}
+        >
+          {!readOnly && operationsPanel}
+          {!readOnly && (
+            <div className="flex justify-center">
               <Button
                 size="lg"
                 disabled={!canSubmit || isSubmitting}
@@ -370,7 +377,9 @@ export const VotingPageView = ({
                       : `${totalAbsoluteValue}% of 100% allocated`))}
               </Button>
             </div>
+          )}
 
+          {hasPages && (
             <div className="flex items-center justify-center text-sm text-muted sm:justify-between">
               <div className="hidden sm:block">{data.length} claims found</div>
               <div className="flex items-center">
@@ -450,7 +459,7 @@ export const VotingPageView = ({
                 </Pagination>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 

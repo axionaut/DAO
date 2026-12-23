@@ -83,7 +83,7 @@ This guide only mentions delegation where it changes what you see. The rest is i
 
 You can read every page without a wallet. Voting, staking, submitting and proposing ask you to connect one.
 
-<Tabs items={['Menu', 'Tabs of a quest']}>
+<Tabs items={['Menu', "A quest's page"]}>
 <Tab value="Menu">
 
 | Page             | What you do there                                                                                                                                                                                                                       |
@@ -108,14 +108,18 @@ The menu groups the pages by what you come for, under Overview, Vote, People and
 Every claim about a quest or an entry is also listed at `/vote-list`, up to 100, with a search by subject, predicate and object.
 
 </Tab>
-<Tab value="Tabs of a quest">
+<Tab value="A quest's page">
 
-| Tab      | What it shows                                                                                                                            |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview | The quest, its stage, the form to submit an entry while the quest runs, the top entries, the participation and, once ended, the results. |
-| Vote     | Every entry, with the sliders to vote.                                                                                                   |
-| Details  | The schedule, the reward and how it is currently split, the number of entries.                                                           |
-| Activity | The activity log of this quest.                                                                                                          |
+A quest is one page. Its title and what it asks for come first, with the brief to read and, while it runs, "Submit an entry". A panel beside them, or under them on a phone, holds its stage, its dates, its reward and who proposed it, and links to the sections below.
+
+| Section       | What it shows                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Entries       | Every entry, with the sliders to vote. Once the quest has ended, the ranking the members' votes left, and what each entry won. |
+| Results       | The three winners and their share of the reward. While the quest runs, the results if it ended now.                            |
+| Participation | How many people took part and voted, and what happened over the session.                                                       |
+| Activity      | Who proposed the quest, who backed it, its entries and its votes, newest first.                                                |
+
+A proposal shows the staking on it, and an upcoming quest a countdown, before their activity.
 
 </Tab>
 </Tabs>
@@ -155,4 +159,4 @@ The **Members** page works the same way, with two stages, Members and Nominated.
   <Card title="Questions and answers" href="/docs/guide/faq" />
 </Cards>
 
-Sources: `README.md`, `spec/CONTEXT.md`, `spec/plan/quest-ontology.md`, `packages/core/src/quests/constants.ts`, `spec/plan/dao-app.md`, `apps/web/src/home/home.tsx`, `apps/web/src/quests/quests-page.tsx`, `apps/web/src/components/view.tsx`, `apps/web/src/components/view-items.ts`, `apps/web/src/members/members-page.tsx`, `apps/web/src/components/nav.ts`, `apps/web/src/components/root-layout.tsx`, `apps/web/src/components/composer.tsx`, `packages/core/src/dao/claims.ts`, `apps/web/src/quests/quest-navbar.tsx`, `apps/web/src/routes/quest-overview.tsx`, `apps/web/src/routes/quest-details.tsx`, `apps/web/src/routes/vote-list.tsx`, `apps/web/src/profile/profile-tab.ts`.
+Sources: `README.md`, `spec/CONTEXT.md`, `spec/plan/quest-ontology.md`, `packages/core/src/quests/constants.ts`, `spec/plan/dao-app.md`, `apps/web/src/home/home.tsx`, `apps/web/src/quests/quests-page.tsx`, `apps/web/src/components/view.tsx`, `apps/web/src/components/view-items.ts`, `apps/web/src/members/members-page.tsx`, `apps/web/src/components/nav.ts`, `apps/web/src/components/root-layout.tsx`, `apps/web/src/components/composer.tsx`, `packages/core/src/dao/claims.ts`, `apps/web/src/quests/quest-page.tsx`, `apps/web/src/quests/quest-panel.tsx`, `apps/web/src/routes/vote-list.tsx`, `apps/web/src/profile/profile-tab.ts`.

@@ -5,9 +5,10 @@ import { getAddress, isAddress } from "viem";
 
 import { shortAddress } from "@/components/account";
 import { ErrorPage } from "@/components/error-page";
+import { PageTitle } from "@/components/page-title";
 import { ViewNote } from "@/components/view";
 import { getUser } from "@/lib/auth.server";
-import { pageMeta } from "@/lib/page-meta";
+import { itemMeta } from "@/lib/page-meta";
 import { skipQueryChanges } from "@/lib/skip-query-changes";
 import { PersonPage } from "@/members/person-page";
 
@@ -28,7 +29,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export const shouldRevalidate = skipQueryChanges;
 
 export const meta: Route.MetaFunction = ({ loaderData, matches }) =>
-  pageMeta(
+  itemMeta(
     loaderData ? shortAddress(loaderData.address) : "Members",
     "Who they are on the Intuition graph, and whether they should be a member of intuition.box.",
     matches,
@@ -49,6 +50,7 @@ export function ErrorBoundary() {
     return <ErrorPage routeName="members/$address" />;
   return (
     <div className="w-full py-6">
+      <PageTitle name="Members" />
       <h1 className="sr-only">Members</h1>
       <ViewNote title="No one at this address">
         <p>A wallet address is 0x followed by 40 characters.</p>

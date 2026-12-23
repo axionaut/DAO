@@ -78,7 +78,7 @@ export function SubmitEntry({ questId }: SubmitEntryProps) {
     return {
       title: "Entry submitted",
       description: title,
-      href: `/quests/${quest.id}/overview`,
+      href: `/quests/${quest.id}#entries`,
       action: "Open the quest",
       hashes: [lastHash()],
     };

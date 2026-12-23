@@ -108,7 +108,7 @@ describe("The quests", () => {
     expect(titles()[1]).toContain("Video");
     expect(
       screen.getByRole("link", { name: /Video/ }).getAttribute("href"),
-    ).toBe("/quests/Video/overview");
+    ).toBe("/quests/Video");
   });
 
   it("keeps the stage picked in the address", () => {

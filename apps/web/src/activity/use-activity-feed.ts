@@ -53,14 +53,25 @@ export type FeedStatus = "connecting" | "live" | "polling" | "error";
 const POLL_MS = 10_000;
 
 /**
- * Claim filter: one quest's entries; or, app-wide, every entry to any quest
- * plus the quest proposals themselves.
+ * Claim filter: one quest's entries, with the claim that proposed the quest
+ * when asked; or, app-wide, every entry to any quest plus the quest proposals
+ * themselves.
  */
-const submissionFilter = (questId?: string) =>
+const submissionFilter = (questId?: string, withProposal = false) =>
   questId
     ? {
-        object_id: { _eq: questId },
         predicate: { label: { _eq: BEST_OF } },
+        ...(withProposal
+          ? {
+              _or: [
+                { object_id: { _eq: questId } },
+                {
+                  subject_id: { _eq: questId },
+                  object: { label: { _eq: QUEST_COLLECTION } },
+                },
+              ],
+            }
+          : { object_id: { _eq: questId } }),
       }
     : {
         predicate: { label: { _eq: BEST_OF } },
@@ -213,10 +224,13 @@ function groupFlips(events: ActivityEvent[]): ActivityEvent[] {
  */
 export function useActivityFeed({
   questId,
+  withProposal = false,
   account,
   limit = 50,
 }: {
   questId?: string;
+  /** with a quest: the claim that proposed it and the stakes on it, besides its entries */
+  withProposal?: boolean;
   /** a wallet address: only its activity (spec/plan/profile.md "Decided" 7) */
   account?: string;
   limit?: number;
@@ -226,7 +240,10 @@ export function useActivityFeed({
   const [status, setStatus] = useState<FeedStatus>("connecting");
   const [error, setError] = useState<unknown>(null);
 
-  const claim = useMemo(() => submissionFilter(questId), [questId]);
+  const claim = useMemo(
+    () => submissionFilter(questId, withProposal),
+    [questId, withProposal],
+  );
   // the indexer's account ids are checksummed
   const who = useMemo(
     () => (account && isAddress(account) ? getAddress(account) : null),

@@ -127,7 +127,7 @@ export function CommandMenu() {
       items: quests.map((q) => ({
         value: `quest-${q.id}`,
         label: q.title,
-        to: `/quests/${q.id}/overview`,
+        to: `/quests/${q.id}`,
         icon: LayoutGrid,
         hint: STAGE_LABEL[q.stage],
       })),

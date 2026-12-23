@@ -14,6 +14,7 @@ import { buttonVariants } from "@waveso/ui/button";
 import type { Address } from "viem";
 
 import { updateDraft } from "@/components/composer-draft";
+import { PageTitle } from "@/components/page-title";
 import { StageBadge } from "@/components/stage-badge";
 import { useComposerHref } from "@/components/use-composer-href";
 import { DelegateCard } from "@/delegation/delegate-card";
@@ -46,6 +47,7 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
 
   return (
     <div className="w-full space-y-6 py-6">
+      <PageTitle name={person.name} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="sr-only">{person.name}</h1>
         <Breadcrumb>
@@ -80,47 +82,45 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
         />
       </ul>
 
-      <section className="rounded-lg border border-edge bg-surface p-4 sm:p-6">
-        <StakeOnOne
-          title={
-            person.member
-              ? "Should they stay a member?"
-              : "Should they be a member?"
-          }
-          intro="Stake FOR if you think so, AGAINST if not. An approver decides, and the stakes show what the community wants."
-          claims={claim}
-          isLoading={claims.isLoading}
-          missing={
-            claims.error ? (
-              "The stakes couldn’t be loaded. Check your connection and refresh the page."
-            ) : (
-              <>
-                <p>No one has nominated them yet.</p>
-                {/* the composer opens with them in it */}
-                <Link
-                  to={nominateHref}
-                  onClick={() => updateDraft({ account: address })}
-                  className={buttonVariants({
-                    variant: "outline",
-                    className: "mt-4",
-                  })}
-                >
-                  Nominate them
-                </Link>
-              </>
-            )
-          }
-          compare={
-            person.member
-              ? { href: "/members?stage=live", label: "See every member" }
-              : {
-                  href: "/members?stage=proposed",
-                  label: "Compare the nominations",
-                }
-          }
-          userAddress={userAddress}
-        />
-      </section>
+      <StakeOnOne
+        title={
+          person.member
+            ? "Should they stay a member?"
+            : "Should they be a member?"
+        }
+        intro="Stake FOR if you think so, AGAINST if not. An approver decides, and the stakes show what the community wants."
+        claims={claim}
+        isLoading={claims.isLoading}
+        missing={
+          claims.error ? (
+            "The stakes couldn’t be loaded. Check your connection and refresh the page."
+          ) : (
+            <>
+              <p>No one has nominated them yet.</p>
+              {/* the composer opens with them in it */}
+              <Link
+                to={nominateHref}
+                onClick={() => updateDraft({ account: address })}
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "mt-4",
+                })}
+              >
+                Nominate them
+              </Link>
+            </>
+          )
+        }
+        compare={
+          person.member
+            ? { href: "/members?stage=live", label: "See every member" }
+            : {
+                href: "/members?stage=proposed",
+                label: "Compare the nominations",
+              }
+        }
+        userAddress={userAddress}
+      />
     </div>
   );
 }

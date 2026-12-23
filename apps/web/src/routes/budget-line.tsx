@@ -1,6 +1,6 @@
 import { BudgetLinePage } from "@/dao/budget-line-page";
 import { getUser } from "@/lib/auth.server";
-import { pageMeta } from "@/lib/page-meta";
+import { itemMeta } from "@/lib/page-meta";
 import { skipQueryChanges } from "@/lib/skip-query-changes";
 
 import type { Route } from "./+types/budget-line";
@@ -18,7 +18,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export const shouldRevalidate = skipQueryChanges;
 
 export const meta: Route.MetaFunction = ({ matches }) =>
-  pageMeta(
+  itemMeta(
     "Budget line",
     "What it pays for, who proposed it, and the part of the budget its support asks for.",
     matches,

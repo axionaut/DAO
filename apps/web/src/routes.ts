@@ -33,13 +33,8 @@ export default [
 
   ...prefix("quests", [
     index("routes/quests.tsx"), // every quest by stage, from the proposals to the ended ones
-    route(":id", "routes/quest-layout.tsx", [
-      index("routes/quest-tab-redirect.ts"), // a quest opens on its overview
-      route("overview", "routes/quest-overview.tsx"), // the brief, the entries, the standings
-      route("details", "routes/quest-details.tsx"), // the quest's facts on the graph
-      route("vote", "routes/quest-vote.tsx"), // vote on the entries
-      route("activity", "routes/quest-activity.tsx"), // the quest's activity, live
-    ]),
+    route(":id", "routes/quest.tsx"), // one quest: its brief, its entries and their vote, its results, its activity
+    route(":id/:tab", "routes/quest-tab-redirect.ts"), // the four tabs it had, each on to its section
   ]),
 
   ...prefix("values", [

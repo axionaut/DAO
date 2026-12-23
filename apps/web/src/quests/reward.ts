@@ -11,6 +11,9 @@ export const parseAmount = (label?: string) => {
   return Number.isFinite(amount) ? { amount, unit: m[2].trim() } : null;
 };
 
+export type QuestReward = NonNullable<ReturnType<typeof parseAmount>>;
+
 /** The quest's total reward, from the admin's `total cash prize` claim; null when none is set. */
-export const questReward = (meta: Parameters<typeof adminMetaValue>[0]) =>
-  parseAmount(adminMetaValue(meta, META.reward));
+export const questReward = (
+  meta: Parameters<typeof adminMetaValue>[0],
+): QuestReward | null => parseAmount(adminMetaValue(meta, META.reward));

@@ -314,3 +314,51 @@ describe("the Activity feeds: one block per delegated cast, no chips (ADR 0025)"
     expect(screen.queryByText("0xE596…1AA1")).toBeNull();
   });
 });
+
+describe("A quest's own feed", () => {
+  const QUEST = "0xquest";
+  /** A stake on the claim that proposed the quest. */
+  const backing = (id: string, type: "Triple" | "CounterTriple") => ({
+    ...ownRow,
+    id,
+    transaction_hash: `0x${id.padStart(64, "0")}`,
+    term: {
+      type,
+      triple: {
+        term_id: "t-proposal",
+        subject: { term_id: QUEST, label: "Give actionable feedback" },
+        object: { term_id: "0xlist", label: "Intuition.box Quest" },
+      },
+    },
+  });
+  const renderQuest = (preview?: number) => {
+    const Wrapper = wrapper();
+    return render(
+      <Wrapper>
+        <ActivityFeed questId={QUEST} compact limit={100} preview={preview} />
+      </Wrapper>,
+    );
+  };
+  const listed = async () => [
+    ...(await screen.findByRole("list", { name: "Activity events" })).children,
+  ];
+
+  it("tells who backed the quest apart from who voted on its entries", async () => {
+    rows.signals = [backing("a1", "Triple"), backing("a2", "CounterTriple")];
+    renderQuest();
+    const [first, second] = await listed();
+    expect(first.textContent).toMatch(/wieedze\.eth staked FOR this quest/);
+    expect(second.textContent).toMatch(/staked AGAINST this quest/);
+  });
+
+  it("shows the latest rows, and the rest when asked", async () => {
+    rows.signals = Array.from({ length: 5 }, (_, i) =>
+      backing(`b${i}`, "Triple"),
+    );
+    renderQuest(2);
+    expect(await listed()).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 5" }));
+    expect(await listed()).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+});

@@ -62,7 +62,7 @@ export function QuestsPage({ userAddress }: QuestsPageProps) {
             items={items}
             isLoading={isLoading}
             me={userAddress}
-            href={(quest) => `/quests/${quest.id}/overview`}
+            href={(quest) => `/quests/${quest.id}`}
             properties={(quest) => <QuestProperties quest={quest} />}
             cover={(quest) => quest.image}
             empty={(stage) => <NoQuest stage={stage} />}

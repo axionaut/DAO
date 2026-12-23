@@ -6,10 +6,10 @@ description: How to read the lines of the Activity feeds and of the History on y
 <Facts>
   <Fact
     value="100"
-    label="last events on the Activity page and on a quest's Activity tab"
+    label="last events on the Activity page and on a quest's page"
   />
   <Fact value="50" label="last events in your History" />
-  <Fact value="5" label="last events in a quest's Activity Log" />
+  <Fact value="10" label="of them shown on a quest's page until you ask" />
   <Fact value="10s" label="refresh when the feed is not live" />
 </Facts>
 
@@ -17,12 +17,11 @@ The app shows what happens to quests on chain as a list of lines, newest first: 
 
 ## Where the feeds are
 
-| Place                                                                   | What it lists    | How many events |
-| ----------------------------------------------------------------------- | ---------------- | --------------- |
-| **Activity** page in the menu                                           | Every quest      | The last 100    |
-| **Activity** tab of a quest                                             | That quest only  | The last 100    |
-| "Activity Log" on a quest's Overview tab, while the quest has not ended | That quest only  | The last 5      |
-| "History" tab of your **Profile**                                       | Your wallet only | The last 50     |
+| Place                             | What it lists                         | How many events            |
+| --------------------------------- | ------------------------------------- | -------------------------- |
+| **Activity** page in the menu     | Every quest                           | The last 100               |
+| "Activity" on a quest's page      | That quest only, from its proposal on | The last 100, ten at first |
+| "History" tab of your **Profile** | Your wallet only                      | The last 50                |
 
 <Accordions>
 <Accordion title="The badge beside the title: how fresh the list is">
@@ -48,6 +47,8 @@ A line names an account, what it did, and on which entry. The account shows by i
 | _account_ voted AGAINST _entry_              | The account staked on the AGAINST side of the entry.                                                                          |
 | _account_ flipped their vote on _entry_      | The account moved its stake to the other side of the same entry. The line ends with the two sides, for example FOR → AGAINST. |
 | _account_ withdrew their FOR vote on _entry_ | The account withdrew a stake. The line names the side it was on.                                                              |
+
+On a quest's page, the lines about the quest itself read "proposed this quest", "staked FOR this quest", "withdrew their FOR stake on this quest" and "switched from FOR to AGAINST on this quest".
 
 <Accordions>
 <Accordion title="What else a line shows">
@@ -116,7 +117,7 @@ Four filters sort the same list by the role your wallet played.
 | Cast for me     | The blocks in which you are one of the owners.                        |
 
 - A block in which you are both the delegate and one of the owners shows under both "Cast for others" and "Cast for me".
-- The Activity page and a quest's Activity tab have no such filters, because they list every account.
+- The Activity page and a quest's page have no such filters, because they list every account.
 
 <Callout type="info">
   The filters work on the last 50 events of your History; they are not a search.
@@ -126,10 +127,10 @@ Four filters sort the same list by the role your wallet played.
 
 ## Activity charts on a quest
 
-The Overview tab of a running or ended quest has a "Participation" section built from the same events. Only what happened during the session is counted there.
+The page of a running or ended quest has a "Participation" section built from the same events. Only what happened during the session is counted there.
 
 - Numbers: entries, people who submitted, voters, members who voted.
 - A chart of the activity over the session.
 - A chart of each entry's share of the members' vote over time.
 
-Sources: ADR 0020, ADR 0023, ADR 0024, ADR 0025, ADR 0096, `spec/plan/profile.md`, `apps/web/src/activity/activity-feed.tsx`, `apps/web/src/activity/use-activity-feed.ts`, `packages/core/src/delegation/history-casts.ts`, `apps/web/src/quests/quest-participation.tsx`, `apps/web/src/routes/activity.tsx`, `apps/web/src/routes/quest-activity.tsx`, `apps/web/src/routes/quest-overview.tsx`, `apps/web/src/routes/profile.tsx`.
+Sources: ADR 0020, ADR 0023, ADR 0024, ADR 0025, ADR 0096, `spec/plan/profile.md`, `apps/web/src/activity/activity-feed.tsx`, `apps/web/src/activity/use-activity-feed.ts`, `packages/core/src/delegation/history-casts.ts`, `apps/web/src/quests/quest-participation.tsx`, `apps/web/src/routes/activity.tsx`, `apps/web/src/quests/quest-page.tsx`, `apps/web/src/routes/profile.tsx`.

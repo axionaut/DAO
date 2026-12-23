@@ -53,7 +53,7 @@ export function ProposeQuestForm() {
     return {
       title: "Quest proposed",
       description: title,
-      href: `/quests/${id}/details`,
+      href: `/quests/${id}`,
       action: "Open the quest",
       hashes: [lastHash()],
     };
