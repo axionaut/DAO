@@ -523,11 +523,11 @@ function ClaimActions({
       <div className="flex shrink-0 items-center gap-1.5">
         {hasPosition && (
           <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="outline" size="xs" onClick={onRedeem} />}
-            >
-              <ArrowUpFromLine aria-hidden />
-              Redeem now
+            <TooltipTrigger>
+              <Button variant="outline" size="xs" onClick={onRedeem}>
+                <ArrowUpFromLine aria-hidden />
+                Redeem now
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" className="px-2 py-1 text-xs">
               Withdraw this position right away (separate transaction)
@@ -536,21 +536,21 @@ function ClaimActions({
         )}
         {hasSlider && (
           <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="icon-xs"
-                  onClick={onClear}
-                  aria-label={
-                    hasPosition
-                      ? "Add withdrawal to pending changes"
-                      : "Clear this vote"
-                  }
-                />
-              }
-            >
-              <X aria-hidden />
+            {/* the button inside it, whole: Wave UI's trigger becomes its one
+                child, and an icon beside a render prop would be dropped */}
+            <TooltipTrigger>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                onClick={onClear}
+                aria-label={
+                  hasPosition
+                    ? "Add withdrawal to pending changes"
+                    : "Clear this vote"
+                }
+              >
+                <X aria-hidden />
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" className="px-2 py-1 text-xs">
               {hasPosition

@@ -190,7 +190,7 @@ function StakeSplit({
           className="block size-8 rounded-full"
           style={{
             background: staked
-              ? `conic-gradient(var(--color-for) ${forShare}%, var(--color-against) 0)`
+              ? `conic-gradient(var(--primary) ${forShare}%, var(--warning) 0)`
               : "var(--neutral)",
             mask: "radial-gradient(farthest-side, #0000 calc(99% - 4px), #000 calc(100% - 4px))",
           }}

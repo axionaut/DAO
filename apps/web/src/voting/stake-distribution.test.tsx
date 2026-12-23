@@ -215,6 +215,17 @@ describe("A stake under the minimum", () => {
   });
 });
 
+describe("A claim's card", () => {
+  it("clears its share with a button one can see", () => {
+    open(held(2n * ETHER));
+    const clear = button("Add withdrawal to pending changes");
+    expect(clear.querySelector("svg")).toBeTruthy();
+    fireEvent.click(clear);
+    expect(shares()).toEqual([0, 0]);
+    expect(button("Update vote (1 withdrawal)").disabled).toBe(false);
+  });
+});
+
 describe("One's own vote", () => {
   it("opens with nothing to change, the smallest stake beside the largest", () => {
     open(held(500n * ETHER), held(CENT));
