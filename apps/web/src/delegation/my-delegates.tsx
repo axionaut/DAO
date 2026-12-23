@@ -618,6 +618,7 @@ function RevokeButton({
 export function MyDelegates({
   hook,
   funded,
+  isKeyless = false,
   quests,
   isMember,
   memberCount,
@@ -626,6 +627,8 @@ export function MyDelegates({
   hook: MyDelegationsHook;
   /** The voting account is set up and funded: signing is allowed (spec/plan/voting-account.md "Decided" 1). */
   funded: boolean;
+  /** This browser holds no working key: adding it comes first, whatever the voting account holds. */
+  isKeyless?: boolean;
   quests: DomainQuest[];
   isMember: (address: string) => boolean;
   /** How many members there are: what a delegate's load is compared to. */
@@ -1299,7 +1302,10 @@ export function MyDelegates({
         )}
         {!funded && (
           <p role="status" className="text-sm text-warning">
-            Set up and fund your voting account on the{" "}
+            {isKeyless
+              ? "Add this browser"
+              : "Set up and fund your voting account"}{" "}
+            on the{" "}
             <Link
               to="/profile"
               className="underline underline-offset-4 hover:text-contrast"

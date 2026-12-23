@@ -35,7 +35,7 @@ const setDepositApproval = vi.fn<(allowed: boolean) => Promise<void>>(
   async () => {},
 );
 
-const setupHook = (ready: boolean, approved = true) =>
+const setupHook = (ready: boolean, approved = true, deployed = true) =>
   ({
     status: {
       kind: "read",
@@ -43,7 +43,7 @@ const setupHook = (ready: boolean, approved = true) =>
         ready,
         state: {
           votingAccount: VA,
-          votingAccountDeployed: true,
+          votingAccountDeployed: deployed,
           depositApproved: approved,
           budget: parseEther("35"),
           key: KEY,
@@ -177,7 +177,9 @@ const tree = ({
   ready = true,
   recovery = "healthy",
   loading = false,
+  failed = false,
   approved = true,
+  deployed = true,
   agent = "none" as "none" | "set-up" | "active",
   agentSigns = false,
 } = {}) => (
@@ -186,9 +188,11 @@ const tree = ({
       wallet={WALLET}
       walletName="zet.box"
       setup={
-        loading
-          ? ({ status: { kind: "loading" } } as unknown as Props["setup"])
-          : setupHook(ready, approved)
+        loading || failed
+          ? ({
+              status: { kind: loading ? "loading" : "failed" },
+            } as unknown as Props["setup"])
+          : setupHook(ready, approved, deployed)
       }
       budget={{
         balance: parseEther("35"),
@@ -197,14 +201,22 @@ const tree = ({
         low: false,
       }}
       security={
-        loading
+        loading || failed
           ? ({
               data: undefined,
-              isLoading: true,
+              isLoading: loading,
             } as unknown as Props["security"])
           : securityHook(recovery, agentSigns)
       }
-      agent={agentHook(agent)}
+      agent={
+        failed
+          ? {
+              ...agentHook(agent),
+              read: null,
+              error: new Error("HTTP request failed."),
+            }
+          : agentHook(agent)
+      }
       given={{
         delegations: 6,
         voices: [{ hash: h("a") }, { hash: h("b") }, { hash: h("c") }],
@@ -540,13 +552,38 @@ describe("ControlDashboard: who controls what, one card per account (ADR 0080)",
   });
 
   it("draws the accounts not created yet as not set up", () => {
-    render_({ ready: false, recovery: "not-set-up" });
+    render_({ ready: false, recovery: "not-set-up", deployed: false });
     expect(
       within(card("Delegation account")).getAllByText("Not set up").length,
     ).toBeGreaterThan(0);
     expect(
       within(card("Voting account")).getByText(/Not set up yet/),
     ).toBeTruthy();
+  });
+
+  it("shows what the voting account holds from a browser with no key, and lets the wallet use it", () => {
+    render_({ ready: false, recovery: "no-key" });
+    expect(figure("Voting account", "budget")).toMatch(/^35 t?TRUST$/);
+    expect(screen.queryByText(/Not set up yet/)).toBeNull();
+    const dialog = manage("Voting account");
+    expect(section(dialog, "Top up").getByRole("button")).toBeTruthy();
+    expect(section(dialog, "Withdraw").getByRole("button")).toBeTruthy();
+  });
+
+  it("says an account couldn’t be read, never that it is not set up", () => {
+    render_({ failed: true });
+    for (const title of [
+      "Browser account",
+      "Agent",
+      "Voting account",
+      "Delegation account",
+    ]) {
+      const shown = within(card(title));
+      expect(shown.getByText("Couldn’t be read")).toBeTruthy();
+      expect(shown.getByText("Refresh the page to retry.")).toBeTruthy();
+      expect(shown.queryByText(/Not set up/)).toBeNull();
+      expect(shown.queryByRole("button")).toBeNull();
+    }
   });
 
   it("flags a browser with no working key, its card opening on the recovery", () => {
@@ -862,5 +899,18 @@ describe("ControlDashboard: the MultiVault permission (ADR 0100)", () => {
       fireEvent.click(dialog.getByRole("button", { name: "Allow deposits" }));
     });
     expect(setDepositApproval).toHaveBeenCalledWith(true);
+  });
+
+  it("leads to the permission from the account’s own settings, without a pointer", async () => {
+    render_({ ready: false, approved: false });
+    fireEvent.click(
+      section(manage("Voting account"), "MultiVault permission").getByRole(
+        "button",
+        { name: "Manage the permission" },
+      ),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Allow deposits" }),
+    ).toBeTruthy();
   });
 });

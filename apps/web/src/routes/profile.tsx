@@ -10,7 +10,10 @@ import { MyDelegates } from "@/delegation/my-delegates";
 import { useAccountSetup } from "@/delegation/use-account-setup";
 import { useCarriedVoices } from "@/delegation/use-carried-voices";
 import { useDelegationBudget } from "@/delegation/use-delegation-budget";
-import { useManagerSecurity } from "@/delegation/use-manager-security";
+import {
+  needsRecovery,
+  useManagerSecurity,
+} from "@/delegation/use-manager-security";
 import { useMyDelegations } from "@/delegation/use-my-delegations";
 import { VoicesICarry } from "@/delegation/voices-i-carry";
 import { useCurveId } from "@/intuition/multivault";
@@ -176,6 +179,7 @@ export default function Profile() {
                   <MyDelegates
                     hook={delegations}
                     funded={funded}
+                    isKeyless={needsRecovery(security)}
                     quests={openQuests}
                     isMember={isMember}
                     memberCount={members.length}

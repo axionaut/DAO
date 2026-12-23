@@ -218,6 +218,21 @@ function SetupSequence({
   );
 }
 
+interface ReadFailureProps {
+  account: string;
+  reason: string;
+}
+
+/** An account the network didn't answer for, and why. */
+function ReadFailure({ account, reason }: ReadFailureProps) {
+  return (
+    <p role="alert" className="text-sm text-danger">
+      Your {account} couldn’t be read:{" "}
+      {reason.split("\n")[0].replace(/\.+$/, "")}. Refresh the page to retry.
+    </p>
+  );
+}
+
 /**
  * The setup at the top of the profile (spec/plan/delegation-account.md
  * "Setup", ADRs 0042, 0070, 0080): the guided sequence until the voting
@@ -239,12 +254,14 @@ export function AccountSetup({
   }
   if (status.kind === "no-client" || status.kind === "failed") {
     return (
-      <p role="alert" className="text-sm text-danger">
-        Your voting account couldn’t be read:{" "}
-        {status.kind === "no-client"
-          ? `no connection to ${INTUITION.chain.name} (chain ${INTUITION.chain.id}).`
-          : `${status.message.replace(/\.+$/, "")}. Refresh the page to retry.`}
-      </p>
+      <ReadFailure
+        account="voting account"
+        reason={
+          status.kind === "no-client"
+            ? `no connection to ${INTUITION.chain.name} (chain ${INTUITION.chain.id})`
+            : status.message
+        }
+      />
     );
   }
 
@@ -259,6 +276,14 @@ export function AccountSetup({
     );
   }
   if (status.setup.ready || needsRecovery(security)) return null;
+  // whether this browser only lacks its key isn't known: the setup isn't offered on a guess
+  if (security.error && !security.data)
+    return (
+      <ReadFailure
+        account="delegation account"
+        reason={security.error.message}
+      />
+    );
 
   return (
     <section
