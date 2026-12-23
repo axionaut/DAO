@@ -104,6 +104,12 @@ describe("planVote", () => {
       ],
     });
     expect([result.withdrawals, result.flips]).toEqual([2, 1]);
+    // each withdrawal says what its shares are worth
+    expect(result.redeems.map(({ assets }) => assets)).toEqual([
+      TRUST,
+      TRUST,
+      TRUST,
+    ]);
   });
 
   describe("without an amount", () => {
@@ -254,9 +260,16 @@ describe("planVote", () => {
       expect(result.deposits.every((d) => d.assets >= CENT)).toBe(true);
       items.forEach((item, i) => {
         let ends = holds(item);
-        for (const { termId, shares: out } of result.redeems) {
+        for (const { termId, shares: out, assets } of result.redeems) {
           if (termId !== item.id && termId !== item.counterTermId) continue;
-          ends *= out === "max" ? 0 : 1 - Number(out) / Number(item.userShares);
+          const part =
+            out === "max" ? 1 : Number(out) / Number(item.userShares);
+          // the amount it says is what these shares are worth
+          expect(Number(assets) / 1e18).toBeCloseTo(
+            Math.abs(holds(item)) * part,
+            6,
+          );
+          ends *= 1 - part;
         }
         for (const { termId, assets } of result.deposits) {
           if (termId === item.id) ends += Number(assets) / 1e18;

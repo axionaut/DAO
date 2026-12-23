@@ -652,7 +652,7 @@ export const StakeDistribution = ({
       if (syncing) return "Syncing your stake…";
       if (problem) return "Enter an amount";
       if (isTooSmall) return `At least ${fmtTrust(plan.needed)}`;
-      if (redeem && !deposit) return "Withdraw the difference";
+      if (redeem && !deposit) return `Withdraw ${fmtTrust(redeem.assets)}`;
       if (!deposit) return hasPositions ? "No change to make" : "Pick a side";
       const to = deposit.side.toUpperCase();
       if (redeem) return `Switch to ${to}`;

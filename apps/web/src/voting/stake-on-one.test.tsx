@@ -133,12 +133,22 @@ describe("Staking on one item", () => {
   it("withdraws what a lower amount leaves over", async () => {
     open({ held: { side: "for", wei: 4n * ETHER } });
     type("1");
-    fireEvent.click(button("Withdraw the difference"));
+    fireEvent.click(button("Withdraw 3 tTRUST"));
     await waitFor(() => expect(redeemBatch).toHaveBeenCalledTimes(1));
     expect(redeemBatch.mock.calls[0][0]).toEqual([
       { termId: "0xac", shares: 3n * ETHER },
     ]);
     expect(depositBatch).not.toHaveBeenCalled();
+  });
+
+  it("says how much it withdraws, so an amount typed by mistake shows before it is sent", () => {
+    open({ held: { side: "for", wei: 2000n * ETHER } });
+    // meant as fifteen hundred, read as one and a half
+    type("1,500");
+    expect(screen.getByLabelText<HTMLInputElement>(/Your stake/).value).toBe(
+      "1.500",
+    );
+    expect(button("Withdraw 1998.5 tTRUST").disabled).toBe(false);
   });
 
   it("switches sides by withdrawing the whole stake first", async () => {

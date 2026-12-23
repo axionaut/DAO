@@ -31,6 +31,8 @@ export interface VotePlan {
   redeems: Array<{
     termId: Hex;
     shares: bigint | "max";
+    /** What those shares are worth, in wei. */
+    assets: bigint;
     label: string;
     line: Omit<OpLine, "label">;
   }>;
@@ -200,6 +202,7 @@ export function planVote({
       plan.redeems.push({
         termId: termOf(heldSide),
         shares: "max",
+        assets: current,
         label,
         line: {
           kind: "withdraw",
@@ -227,6 +230,7 @@ export function planVote({
       plan.redeems.push({
         termId: termOf(heldSide),
         shares: "max",
+        assets: current,
         label,
         line: {
           kind: "flip",
@@ -267,6 +271,7 @@ export function planVote({
         termId: termOf(side),
         // the same part of the shares as of what they are worth
         shares: (shares * -added) / current,
+        assets: -added,
         label,
         line: {
           kind: "withdraw",
