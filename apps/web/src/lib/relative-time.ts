@@ -1,8 +1,16 @@
 const DAY = 24 * 60 * 60 * 1000;
 
+const midnightOf = (date: Date): number =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/** How many days later `to` is, as people count them, by the midnights between: from 11 PM to 1 AM is one. */
+const daysBetween = (from: Date, to: Date): number =>
+  // rounded, since a day is an hour shorter or longer when the clocks change
+  Math.round((midnightOf(to) - midnightOf(from)) / DAY);
+
 /** How far `to` is from `from`, in words: "tomorrow", "in 12 days", "3 weeks ago". */
 export function relativeTime(from: Date, to: Date): string {
-  const days = Math.round((to.getTime() - from.getTime()) / DAY);
+  const days = daysBetween(from, to);
   const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
   const abs = Math.abs(days);
   if (abs >= 60) return rtf.format(Math.round(days / 30), "month");
@@ -24,7 +32,8 @@ export function timeAgo(at: Date, now: number): string {
   // rounded down: 59 minutes and a half are not an hour
   if (since < HOUR) return rtf.format(-Math.floor(since / MINUTE), "minute");
   if (since < DAY) return rtf.format(-Math.floor(since / HOUR), "hour");
-  if (since < 30 * DAY) return rtf.format(-Math.floor(since / DAY), "day");
+  if (since < 30 * DAY)
+    return rtf.format(-Math.max(1, daysBetween(at, new Date(now))), "day");
   return at.toLocaleDateString(undefined, {
     day: "numeric",
     month: "short",
