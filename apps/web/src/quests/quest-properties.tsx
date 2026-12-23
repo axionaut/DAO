@@ -1,6 +1,4 @@
-import { AccountAvatar } from "@intuition-box/ui/account-avatar";
-
-import { shortAddress } from "@/components/account";
+import { ProposedBy } from "@/components/proposed-by";
 import { SupportBar } from "@/components/support-bar";
 import { relativeTime } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
@@ -12,7 +10,7 @@ export interface QuestPropertiesProps {
 }
 
 /** A day as the quest's calendar has it: its UTC days, or the visitor's for the first ones (ADR 0010). */
-const dayOf = (iso: string, timeZone?: string) =>
+const dayOf = (iso: string, timeZone: QuestItem["timeZone"]) =>
   new Date(iso).toLocaleDateString(undefined, {
     day: "numeric",
     month: "short",
@@ -31,20 +29,7 @@ export function QuestProperties({ quest }: QuestPropertiesProps) {
     return (
       <>
         <SupportBar support={quest.support} />
-        {/* on a phone or a card there is room for what counts more */}
-        <span
-          className="hidden @2xl:inline-flex"
-          title={`Proposed by ${shortAddress(quest.proposer)}`}
-        >
-          <AccountAvatar address={quest.proposer} size="inline" />
-          <span className="sr-only">
-            Proposed by {shortAddress(quest.proposer)}
-          </span>
-        </span>
-        <span>
-          <span className="sr-only">on </span>
-          {dayOf(quest.createdAt)}
-        </span>
+        <ProposedBy item={quest} />
       </>
     );
 

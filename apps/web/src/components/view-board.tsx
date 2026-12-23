@@ -21,7 +21,8 @@ export interface ViewBoardProps<T extends ViewItem> extends ViewLayoutProps<T> {
 
 /**
  * A view as a board: a column for each stage, from proposed to ended, and a
- * card for each item. Narrower than its columns, it scrolls sideways.
+ * card for each item. Narrower than its columns, it scrolls sideways. A
+ * column on its own has the page's width, and lays its cards side by side.
  */
 export function ViewBoard<T extends ViewItem>({
   groups,
@@ -54,11 +55,12 @@ export function ViewBoard<T extends ViewItem>({
           {group.items.length === 0 ? (
             <p className="px-1.5 pb-2 text-sm text-muted">None right now.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="grid gap-2 @2xl:grid-cols-2 @5xl:grid-cols-3">
               {group.items.map((item) => {
                 const image = cover?.(item);
                 return (
-                  <li key={item.id}>
+                  // a card shows what fits its own width, not its column's
+                  <li key={item.id} className="@container">
                     <Item
                       variant="outline"
                       size="xs"

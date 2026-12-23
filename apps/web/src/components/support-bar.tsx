@@ -36,15 +36,30 @@ const forPercent = ({ for: pro, against }: Support) =>
 /**
  * What is staked on a claim, in the space of a line: FOR against AGAINST as a
  * bar, the amounts beside it, and the visitor's own side when they hold one.
+ * Its slot lets a list line the bars up from row to row.
  */
 export function SupportBar({ support }: SupportBarProps) {
-  if (support === undefined)
-    return <Skeleton className="h-4 w-28 rounded-sm" />;
-  if (support === null) return <NoValue label="Support unknown" />;
-  const total = support.for + support.against;
-  if (total === 0n) return <span>No stake yet</span>;
   return (
-    <span className="inline-flex items-center gap-2">
+    <span
+      data-slot="support"
+      className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap"
+    >
+      {support === undefined ? (
+        <Skeleton className="h-4 w-28 rounded-sm" />
+      ) : support === null ? (
+        <NoValue label="Support unknown" />
+      ) : support.for + support.against === 0n ? (
+        "No stake yet"
+      ) : (
+        <Stakes support={support} />
+      )}
+    </span>
+  );
+}
+
+function Stakes({ support }: { support: Support }) {
+  return (
+    <>
       <span
         aria-hidden
         className="flex h-1.5 w-8 shrink-0 overflow-hidden rounded-full bg-warning @2xl:w-12"
@@ -63,6 +78,6 @@ export function SupportBar({ support }: SupportBarProps) {
           {support.mine === "for" ? "You’re FOR" : "You’re AGAINST"}
         </span>
       )}
-    </span>
+    </>
   );
 }

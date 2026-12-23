@@ -12,7 +12,6 @@ export default [
   route("api/docs-search", "routes/resources/docs-search.ts"), // the documentation's search
 
   route("activity", "routes/activity.tsx"), // every quest's activity, live
-  route("budget", "routes/budget.tsx"), // the monthly budget, and the lines members back
   route("delegations", "routes/delegations.tsx"), // who lends their voice to whom
   route("onboarding", "routes/onboarding.tsx"), // get started: pick your delegates
   route("profile", "routes/profile.tsx"), // your accounts, delegates and voices
@@ -20,8 +19,12 @@ export default [
   route("propose", "routes/propose.tsx"), // moved into the composer: on to /?new=quest
   route("schedule", "routes/schedule.tsx"), // admins: schedule a quest
   route("treasury", "routes/treasury.tsx"), // the DAO's two Safes on Ethereum
-  route("values", "routes/values.tsx"), // the values members propose and back
   route("vote-list", "routes/vote-list.tsx"), // every claim, to vote on
+
+  ...prefix("budget", [
+    index("routes/budget.tsx"), // the monthly budget, and the lines members back
+    route(":id", "routes/budget-line.tsx"), // one line, and staking on it
+  ]),
 
   ...prefix("members", [
     index("routes/members.tsx"), // the members and the people nominated, by stage
@@ -37,6 +40,11 @@ export default [
       route("vote", "routes/quest-vote.tsx"), // vote on the entries
       route("activity", "routes/quest-activity.tsx"), // the quest's activity, live
     ]),
+  ]),
+
+  ...prefix("values", [
+    index("routes/values.tsx"), // the values members propose and back
+    route(":id", "routes/value.tsx"), // one value, and staking on it
   ]),
 
   route("app/*", "routes/app-redirect.ts"), // the old /app addresses, on to the new ones

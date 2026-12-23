@@ -15,6 +15,7 @@ import {
   type ViewType,
 } from "./view-items";
 import { ViewList } from "./view-list";
+import type { ViewState } from "./view-state";
 
 export interface ViewProps<T extends ViewItem> extends Omit<
   ViewBoardProps<T>,
@@ -43,11 +44,13 @@ export function View<T extends ViewItem>({
   ...layout
 }: ViewProps<T>) {
   const [asked, change] = useView();
-  // a stage its items don't go through, as in a link made by hand, shows them all
-  const view =
-    asked.stage && !type.stages[asked.stage]
-      ? { ...asked, stage: null }
-      : asked;
+  // a stage its items don't go through, or an order it doesn't offer, as in a
+  // link made by hand, reads as the default
+  const view: ViewState = {
+    ...asked,
+    stage: asked.stage && type.stages[asked.stage] ? asked.stage : null,
+    order: type.orders[asked.order] ? asked.order : "next",
+  };
   const { noun } = type;
   const found = findItems(items, view, me);
   const groups = groupByStage(found, view, type);
@@ -58,7 +61,10 @@ export function View<T extends ViewItem>({
 
   return (
     <div className="space-y-4">
-      <ViewBar type={type} view={view} onChange={change} hasWallet={!!me} />
+      {/* with no item at all, there is nothing to search, filter or order */}
+      {(isLoading || items.length > 0) && (
+        <ViewBar type={type} view={view} onChange={change} hasWallet={!!me} />
+      )}
       <div ref={content}>
         {isLoading ? (
           <ViewSkeleton layout={view.layout} />
@@ -78,7 +84,11 @@ export function View<T extends ViewItem>({
         ) : view.layout === "board" ? (
           <ViewBoard groups={groups} {...layout} />
         ) : (
-          <ViewList groups={groups} {...layout} />
+          <ViewList
+            groups={groups}
+            hasDescriptions={type.hasDescriptions}
+            {...layout}
+          />
         )}
       </div>
     </div>

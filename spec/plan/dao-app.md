@@ -215,6 +215,11 @@ are in `apps/web/src/voting/`, and the quest vote uses them too):
 The members' vote counts stakes made by the members themselves: D8 still holds, a delegate
 cannot vote on a value for someone. Budget lines keep their plain list for now.
 
+Since 2026-12-23 the values and the budget lines are rows of the view the quests are on
+([ADR 0144](../adr/0144-values-and-budget-lines-are-rows-of-the-view-each-with-a-page.md)). A
+value's row shows both readings at once, and the switcher is in "Stake on several"
+(`apps/web/src/voting/stake-from-perspective.tsx`, which replaces `claim-vote.tsx`).
+
 ### D20. "Get started" tells the DAO's story, then the quest's
 
 Asked on 2026-12-14: the onboarding presents the whole vision, although only the quests are

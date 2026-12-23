@@ -16,7 +16,8 @@ _Avoid_: module, section, initiative (in the app's words).
 
 **Stage**: where something members decide stands, proposed, upcoming, live or ended, in the same
 words for every content type. A proposal is a quest in its first stage. A membership goes from
-proposed, shown as Nominated, to live, a member.
+proposed, shown as Nominated, to live, a member. A value and a budget line stay proposed, since
+nothing decides on them yet.
 _Avoid_: status, phase.
 
 **Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`
@@ -107,6 +108,12 @@ _Avoid_: reputation, activity score, karma.
 **Voice**: one wallet's vote on one quest, everything it staked FOR and AGAINST the quest's
 entries, weighing 1 whatever the amounts.
 _Avoid_: ballot, points, vote weight.
+
+**Members' vote**: what the members' stakes say of a list of claims, one member one vote. Each
+member's stakes on the list weigh 1 in all, whatever the amounts, and a claim gets the part of a
+vote it holds on average. It picks the quest winners, and stands beside everyone's stakes on the
+values.
+_Avoid_: members' ranking, members' support.
 
 **Voting account**: the smart account a wallet owns and funds with the TRUST it budgets for its
 delegates; it deposits in the wallet's name, so positions and identity stay on the wallet, and

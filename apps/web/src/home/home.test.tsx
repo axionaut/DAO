@@ -3,9 +3,10 @@ import { MemoryRouter } from "react-router";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { daoClaim } from "@/test/dao-claims";
+
 import { Home } from "./home";
 
-const ETHER = 10n ** 18n;
 const quests = vi.fn<() => { quests: object[]; isLoading: boolean }>();
 const values =
   vi.fn<() => { data?: { triples: object[] }; isLoading: boolean }>();
@@ -23,17 +24,6 @@ vi.mock("@/dao/dao-claims", () => ({
 vi.mock("@/onboarding/onboarding-banner", () => ({
   OnboardingBanner: () => null,
 }));
-
-const value = (id: string, name: string, forTrust: bigint) => ({
-  term_id: id,
-  subject: { label: name },
-  term: {
-    vaults: [
-      { total_assets: (forTrust * ETHER).toString(), position_count: 1 },
-    ],
-  },
-  counter_term: { vaults: [] },
-});
 
 const renderHome = (treasuryUsd: number | null = 24_318) =>
   render(
@@ -58,8 +48,8 @@ beforeEach(() => {
   values.mockReturnValue({
     data: {
       triples: [
-        value("0x1", "Ship in the open", 2n),
-        value("0x2", "Open by default", 9n),
+        daoClaim({ id: "0x1", name: "Ship in the open", for: 2n }),
+        daoClaim({ id: "0x2", name: "Open by default", for: 9n }),
       ],
     },
     isLoading: false,

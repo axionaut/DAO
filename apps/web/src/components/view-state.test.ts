@@ -29,6 +29,10 @@ describe("the view in the address", () => {
     });
   });
 
+  it("reads the order of the members' vote", () => {
+    expect(read("order=members").order).toBe("members");
+  });
+
   it("reads a value no view knows as the default", () => {
     expect(read("stage=ongoing&layout=table&order=&mine=theirs")).toEqual(
       read(""),

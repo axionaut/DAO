@@ -23,5 +23,5 @@ export const QUEST_VIEW: ViewType<QuestItem> = {
     ended: { label: STAGE_LABEL.ended, first: latest("endDate") },
   },
   mine: { proposed: "Proposed by me", backed: "Backed by me" },
-  usual: "What’s next",
+  orders: { next: "What’s next", support: "Most support", newest: "Newest" },
 };

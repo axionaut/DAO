@@ -31,5 +31,5 @@ export const MEMBER_VIEW: ViewType<MemberItem> = {
     live: { label: "Members", first: mostActive },
   },
   mine: { proposed: "Nominated by me", backed: "Backed by me" },
-  usual: "Default",
+  orders: { next: "Default", support: "Most support", newest: "Newest" },
 };

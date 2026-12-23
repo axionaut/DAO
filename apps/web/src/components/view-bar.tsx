@@ -31,6 +31,9 @@ const LAYOUTS = [
   { value: "board", label: "Board", icon: Columns3 },
 ] as const;
 
+/** The orders, as the menu lists them. */
+const ORDERS: ViewState["order"][] = ["next", "support", "members", "newest"];
+
 export interface ViewBarProps<T extends ViewItem> {
   type: ViewType<T>;
   view: ViewState;
@@ -55,42 +58,50 @@ export function ViewBar<T extends ViewItem>({
       return named ? [{ value, label: named.label }] : [];
     }),
   ];
+  // a content type with one stage leaves nothing to pick
+  const hasStages = stages.length > 2;
   const mine: { value: ViewState["mine"]; label: string }[] = [
     { value: null, label: "Everyone’s" },
     { value: "proposed", label: type.mine.proposed },
     { value: "backed", label: type.mine.backed },
   ];
-  const orders: { value: ViewState["order"]; label: string }[] = [
-    { value: "next", label: type.usual },
-    { value: "support", label: "Most support" },
-    { value: "newest", label: "Newest" },
-  ];
+  const orders = ORDERS.flatMap((value) => {
+    const label = type.orders[value];
+    return label ? [{ value, label }] : [];
+  });
   return (
     <div className="flex flex-col gap-3 @4xl:flex-row @4xl:items-center @4xl:justify-between">
-      {/* wider than a phone: the stages scroll sideways, out to the page's edges;
-          the vertical padding leaves room for the focus ring */}
-      <div className="-mx-4 -my-1 [scrollbar-width:none] overflow-x-auto px-4 py-1">
-        <ToggleGroup
-          aria-label={`Stage of the ${noun}`}
-          size="sm"
-          spacing={1}
-          value={[view.stage ?? "all"]}
-          // pressing the current stage again would leave none: it stays on
-          onValueChange={([next]) => {
-            const stage = stages.find((s) => s.value === next)?.value;
-            if (stage) onChange({ stage: stage === "all" ? null : stage });
-          }}
-        >
-          {stages.map((s) => (
-            <ToggleGroupItem key={s.value} value={s.value}>
-              {s.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
+      {hasStages && (
+        // wider than a phone: the stages scroll sideways, out to the page's edges;
+        // the vertical padding leaves room for the focus ring
+        <div className="-mx-4 -my-1 [scrollbar-width:none] overflow-x-auto px-4 py-1">
+          <ToggleGroup
+            aria-label={`Stage of the ${noun}`}
+            size="sm"
+            spacing={1}
+            value={[view.stage ?? "all"]}
+            // pressing the current stage again would leave none: it stays on
+            onValueChange={([next]) => {
+              const stage = stages.find((s) => s.value === next)?.value;
+              if (stage) onChange({ stage: stage === "all" ? null : stage });
+            }}
+          >
+            {stages.map((s) => (
+              <ToggleGroupItem key={s.value} value={s.value}>
+                {s.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-32 flex-1 @4xl:w-52 @4xl:flex-none">
+      {/* without the stages, the search starts the line and the rest ends it */}
+      <div
+        className={`flex flex-wrap items-center gap-2 ${hasStages ? "" : "@4xl:flex-1"}`}
+      >
+        <div
+          className={`min-w-32 flex-1 @4xl:w-52 @4xl:flex-none ${hasStages ? "" : "@4xl:mr-auto"}`}
+        >
           <InputGroup size="sm">
             <InputGroupAddon>
               <Search aria-hidden />

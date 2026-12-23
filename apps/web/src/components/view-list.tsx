@@ -11,6 +11,7 @@ import {
   Item,
   ItemActions,
   ItemContent,
+  ItemDescription,
   ItemMedia,
   ItemTitle,
 } from "@waveso/ui/item";
@@ -32,6 +33,11 @@ export interface ViewLayoutProps<T extends ViewItem> {
   stageAction?: (group: StageGroup<T>) => ReactNode;
 }
 
+export interface ViewListProps<T extends ViewItem> extends ViewLayoutProps<T> {
+  /** Whether each row says what its item is, under the title. */
+  hasDescriptions?: boolean;
+}
+
 /** A view as a list, as in Linear: a compact row for each item, under its stage, which folds. */
 export function ViewList<T extends ViewItem>({
   groups,
@@ -39,7 +45,8 @@ export function ViewList<T extends ViewItem>({
   properties,
   media,
   stageAction,
-}: ViewLayoutProps<T>) {
+  hasDescriptions,
+}: ViewListProps<T>) {
   return (
     <div className="space-y-3">
       {groups.map((group) => (
@@ -84,10 +91,15 @@ export function ViewList<T extends ViewItem>({
                           </Badge>
                         )}
                       </ItemTitle>
+                      {hasDescriptions && item.description && (
+                        <ItemDescription className="@2xl:line-clamp-1">
+                          {item.description}
+                        </ItemDescription>
+                      )}
                     </ItemContent>
                     {/* under the title on a narrow column; at the end of its line on
-                        a wide one, the last of them lined up down the list */}
-                    <ItemActions className="basis-full flex-wrap gap-x-3 gap-y-1 pl-7.5 text-xs text-muted @2xl:basis-auto @2xl:gap-x-4 @2xl:pl-0 @2xl:*:last:min-w-12 @2xl:*:last:text-right">
+                        a wide one, the stakes and the last of them lined up down the list */}
+                    <ItemActions className="basis-full flex-wrap gap-x-3 gap-y-1 pl-7.5 text-xs text-muted @2xl:basis-auto @2xl:gap-x-4 @2xl:pl-0 @2xl:*:last:min-w-12 @2xl:*:last:text-right @4xl:*:data-[slot=support]:min-w-60">
                       {properties(item)}
                     </ItemActions>
                   </Item>

@@ -6,13 +6,17 @@ import { renderInComposer } from "@/test/composer-harness";
 
 import { ProposeClaimForm } from "./propose-claim-form";
 
-const propose =
-  vi.fn<
-    (
-      item: { name: string; description: string },
-      stake: bigint,
-    ) => Promise<{ tripleId: string; created: boolean; hash: string }>
-  >();
+const propose = vi.fn<
+  (
+    item: { name: string; description: string },
+    stake: bigint,
+  ) => Promise<{
+    itemId: string;
+    tripleId: string;
+    created: boolean;
+    hash: string;
+  }>
+>();
 
 vi.mock("./dao-claims", () => ({
   useProposeClaim: () => propose,
@@ -34,7 +38,12 @@ const button = () => screen.getByRole("button", { name: "Propose and stake" });
 beforeEach(() => {
   clearDraft(["title", "description", "stake"]);
   propose.mockReset();
-  propose.mockResolvedValue({ tripleId: "0x1", created: true, hash: "0xh" });
+  propose.mockResolvedValue({
+    itemId: "0xa",
+    tripleId: "0x1",
+    created: true,
+    hash: "0xh",
+  });
 });
 
 describe("Proposing a value", () => {
@@ -58,7 +67,7 @@ describe("Proposing a value", () => {
     );
     expect(published.mock.calls[0][0]).toMatchObject({
       title: "Value proposed",
-      href: "/values",
+      href: "/values/0xa",
     });
   });
 
@@ -84,7 +93,12 @@ describe("Proposing a value", () => {
   });
 
   it("says a stake was added when the same value was already proposed", async () => {
-    propose.mockResolvedValue({ tripleId: "0x1", created: false, hash: "0xh" });
+    propose.mockResolvedValue({
+      itemId: "0xa",
+      tripleId: "0x1",
+      created: false,
+      hash: "0xh",
+    });
     const { published } = renderInComposer(<ProposeClaimForm kind="value" />);
     fill("Value", "Open by default");
     fill("What it means", "We publish what we decide.");

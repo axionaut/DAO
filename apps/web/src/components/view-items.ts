@@ -24,12 +24,17 @@ export interface ViewItem {
   proposer: string;
   /** The stakes on its claim: undefined while they are read, null when they can't be. */
   support?: Support | null;
+  /**
+   * The members' vote, one member one vote: the part of a vote it got on
+   * average, −1 to 1. Undefined and null as for `support`.
+   */
+  memberShare?: number | null;
 }
 
 /** Which of two items comes first, as `Array.sort` takes it. */
 export type Compare<T extends ViewItem = ViewItem> = (a: T, b: T) => number;
 
-/** What sets a content type apart in a view: its words, and its stages with what comes first in each. */
+/** What sets a content type apart in a view: its words, its stages with what comes first in each, and its orders. */
 export interface ViewType<T extends ViewItem> {
   /** What it lists, in the plural, "quests". */
   noun: string;
@@ -37,8 +42,10 @@ export interface ViewType<T extends ViewItem> {
   stages: Partial<Record<Stage, { label: string; first: Compare<T> }>>;
   /** What the visitor's own are called. */
   mine: Record<NonNullable<ViewState["mine"]>, string>;
-  /** What the order that `first` gives is called. */
-  usual: string;
+  /** The orders it offers, each under the name it has there. `next` is the one `first` gives. */
+  orders: { next: string } & Partial<Record<ViewState["order"], string>>;
+  /** Whether a list says what each item is, under its title. A board always does. */
+  hasDescriptions?: boolean;
 }
 
 /** The items of one stage, in the order they are shown. */
@@ -65,6 +72,8 @@ export const mostBacked: Compare = (a, b) => {
   const [x, y] = [net(a), net(b)];
   return x === y ? 0 : y > x ? 1 : -1;
 };
+const mostVoted: Compare = (a, b) =>
+  (b.memberShare ?? 0) - (a.memberShare ?? 0);
 export const soonest =
   (date: "startDate" | "endDate"): Compare =>
   (a, b) =>
@@ -73,6 +82,13 @@ export const latest =
   (date: "startDate" | "endDate"): Compare =>
   (a, b) =>
     timeOf(b[date]) - timeOf(a[date]);
+
+/** The orders that are the same in every stage and for every content type. */
+const ORDER: Partial<Record<ViewState["order"], Compare>> = {
+  support: mostBacked,
+  members: mostVoted,
+  newest,
+};
 
 const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -113,12 +129,7 @@ export function groupByStage<T extends ViewItem>(
   return (isBoard ? STAGES : LIST_STAGES).flatMap((stage) => {
     const named = type.stages[stage];
     if (!named || (view.stage && view.stage !== stage)) return [];
-    const compare =
-      view.order === "newest"
-        ? newest
-        : view.order === "support"
-          ? mostBacked
-          : named.first;
+    const compare = ORDER[view.order] ?? named.first;
     const inStage = items
       .filter((item) => item.stage === stage)
       // the newest first between two that compare the same

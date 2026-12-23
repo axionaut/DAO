@@ -14,8 +14,8 @@ const VIEW = z.object({
   /** The words searched. */
   q: z.string().catch(""),
   layout: z.enum(["list", "board"]).catch("list"),
-  /** `next`: what comes next in each stage (view-items.ts). */
-  order: z.enum(["next", "support", "newest"]).catch("next"),
+  /** `next`: what comes next in each stage (view-items.ts). `members`: by the members' vote. */
+  order: z.enum(["next", "support", "members", "newest"]).catch("next"),
 });
 
 export type ViewState = z.infer<typeof VIEW>;

@@ -2,7 +2,8 @@
 
 Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
 built, without the `G` shortcuts and the prefilled `?new=` fields. The view engine (phase 4) holds
-the quests and the members. Owners: Saulo (product, words, navigation), with Jeremie.
+the quests, the members, the values and the budget lines. The item page (phase 5) is started, for
+the values and the budget lines. Owners: Saulo (product, words, navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
 [brainstorm/discord-notifications.md](discord-notifications.md), ADR 0098 (on-chain names keep
 their old word), and the information architecture item in
@@ -207,9 +208,13 @@ One list engine shows every content type, the way Linear shows every issue.
   stands before a title, a face here.
 - **A person has a page**, `/members/<address>`, the first item page of a content type other than
   quests. It holds their card, opened, and the staking on their membership.
-- **Not yet.** Values and budget lines on it. Filters by proposer's name, by my votes and by
-  members' support. The peek, which shows the item page in a panel, so it comes with it (phase 5).
-  The views across content types.
+- **The values and the budget lines are on it** (2026-12-23, ADR 0144), at `/values` and in the last
+  part of `/budget`. They have one stage, so there is none to pick. A row says what its item means
+  under its name. A value shows the members' vote beside everyone's stakes, and can be ordered by
+  it. A budget line shows the dollars its support asks for.
+- **Not yet.** Filters by proposer's name and by my votes. The members' vote on the proposals and the
+  nominations, where a member's old stakes on quests that ended would count too. The peek, which
+  shows the item page in a panel, so it comes with it (phase 5). The views across content types.
 
 ## The item page
 
@@ -228,6 +233,13 @@ One layout for every content type, as Linear's issue page.
 
 Today's quest tabs (Overview, Vote, Details, Activity) become sections of that one page, or stay
 as tabs (open point 4).
+
+### Started (2026-12-23)
+
+- **A value and a budget line have the page**, with the main column and the properties panel. On a
+  narrow column the panel comes between what the item is and what one does with it.
+- **Not yet.** The activity. The quest and the person on the same layout. The decisions as actions.
+  The item's name in the browser's tab.
 
 ## The command menu
 

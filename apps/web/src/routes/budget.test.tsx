@@ -1,11 +1,13 @@
 import { createRoutesStub } from "react-router";
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import Budget, { loader } from "./budget";
+import { daoClaim } from "@/test/dao-claims";
 
-const ETHER = 10n ** 18n;
+import Budget, { loader } from "./budget";
+import BudgetLine from "./budget-line";
+
 type Claims = {
   data?: { triples: unknown[] };
   isLoading: boolean;
@@ -20,34 +22,38 @@ vi.mock("@/treasury/treasury.server", () => ({
   getTreasury: () => getTreasury(),
 }));
 vi.mock("@/dao/dao-claims", () => ({ useDaoClaims: () => claims() }));
-// the vote list reaches the wallet and the indexer; it is not under test here
+vi.mock("@/members/use-account-names", () => ({
+  useAccountNames: () => ({ nameOf: () => "zet.box" }),
+}));
+// the staking reaches the wallet and the indexer; it is not under test here
 vi.mock("@/voting/stake-distribution", () => ({
-  StakeDistribution: () => <p>the vote list</p>,
+  StakeDistribution: ({
+    triplesData,
+  }: {
+    triplesData: { triples: { subject: { label: string } }[] };
+  }) => (
+    <p>
+      Staking on {triplesData.triples.map((t) => t.subject.label).join(", ")}
+    </p>
+  ),
 }));
 
-const line = (
-  id: string,
-  name: string,
-  forTrust: bigint,
-  againstTrust = 0n,
-) => ({
-  term_id: id,
-  subject: { label: name },
-  term: {
-    vaults: [
-      { total_assets: (forTrust * ETHER).toString(), position_count: 1 },
+const LINES = {
+  data: {
+    triples: [
+      daoClaim({ id: "0xa", name: "Community events", for: 10n }),
+      daoClaim({
+        id: "0xb",
+        name: "Builders’ missions",
+        for: 40n,
+        against: 10n,
+        description: "What a mission pays.",
+      }),
     ],
   },
-  counter_term: {
-    vaults: [
-      {
-        total_assets: (againstTrust * ETHER).toString(),
-        // a stake has a holder
-        position_count: againstTrust > 0n ? 1 : 0,
-      },
-    ],
-  },
-});
+  isLoading: false,
+  error: null,
+};
 
 const FLOWS = [
   { month: "2026-12", in: 0, out: 2_500 },
@@ -55,8 +61,14 @@ const FLOWS = [
   { month: "2026-10", in: 0, out: 400 },
 ];
 
-const renderBudget = (data: object = {}) => {
+const renderBudget = (data: object = {}, at = "/budget") => {
   const Stub = createRoutesStub([
+    {
+      path: "/budget/:id",
+      Component: BudgetLine,
+      loader: ({ params }) => ({ id: params.id, userAddress: undefined }),
+      HydrateFallback: () => null,
+    },
     {
       path: "/budget",
       Component: Budget,
@@ -71,7 +83,7 @@ const renderBudget = (data: object = {}) => {
       HydrateFallback: () => null,
     },
   ]);
-  return render(<Stub initialEntries={["/budget"]} />);
+  return render(<Stub initialEntries={[at]} />);
 };
 
 beforeEach(() => {
@@ -145,29 +157,56 @@ describe("Budget", () => {
         .getByRole("link", { name: "Propose a budget line" })
         .getAttribute("href"),
     ).toBe("/budget?new=budget");
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it("turns members’ stakes into the split they ask for", async () => {
-    claims.mockReturnValue({
-      data: {
-        triples: [
-          line("0xa", "Community events", 10n),
-          line("0xb", "Builders’ missions", 40n, 10n),
-        ],
-      },
-      isLoading: false,
-      error: null,
-    });
+  it("says on each line the part of the budget its support asks for, the most supported first", async () => {
+    claims.mockReturnValue(LINES);
     renderBudget();
-    const asked = await screen.findByRole("list", {
-      name: "The split members ask for",
+    const missions = await screen.findByRole("link", {
+      name: /Builders’ missions/,
     });
-    const rows = within(asked).getAllByRole("listitem");
-    // most net support first: 30 of 40, then 10 of 40
-    expect(rows[0].textContent).toContain("Builders’ missions");
-    expect(rows[0].textContent).toContain("75% · $7,500");
-    expect(rows[1].textContent).toContain("Community events");
-    expect(rows[1].textContent).toContain("25% · $2,500");
-    expect(screen.getByText("the vote list")).toBeTruthy();
+    const events = screen.getByRole("link", { name: /Community events/ });
+    // 30 of 40, then 10 of 40
+    expect(missions.textContent).toContain("$7,500 a month, 75%");
+    expect(events.textContent).toContain("$2,500 a month, 25%");
+    expect(missions.getAttribute("href")).toBe("/budget/0xb");
+    expect(
+      missions.compareDocumentPosition(events) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("stakes on several lines, below the rest of the page", async () => {
+    claims.mockReturnValue(LINES);
+    renderBudget();
+    const link = await screen.findByRole("link", { name: "Stake on several" });
+    expect(link.getAttribute("href")).toBe(
+      "/budget?stage=proposed&stake=several#view",
+    );
+    fireEvent.click(link);
+    expect(
+      await screen.findByText(
+        "Staking on Community events, Builders’ missions",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Core contributors")).toBeTruthy();
+  });
+
+  it("gives a line its page, with what it asks for", async () => {
+    claims.mockReturnValue(LINES);
+    renderBudget({}, "/budget/0xb");
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Builders’ missions",
+      }),
+    ).toBeTruthy();
+    const panel = screen.getByRole("complementary", { name: "Properties" });
+    expect(panel.textContent).toContain("$7,500 a month, 75%");
+    expect(screen.getByText("Staking on Builders’ missions")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /See every line/ }).getAttribute("href"),
+    ).toBe("/budget#view");
   });
 });

@@ -16,7 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { byNetSupport, claimSupport } from "@/dao/claim-support";
+import { mostBacked, newest } from "@/components/view-items";
+import { claimItems } from "@/dao/claim-view";
 import { useDaoClaims } from "@/dao/dao-claims";
 import { OnboardingBanner } from "@/onboarding/onboarding-banner";
 import { useQuestMembers } from "@/quests/standings";
@@ -43,9 +44,10 @@ export function Home({ treasuryUsd }: HomeProps) {
   const live = quests.find((quest) => quest.stage === "live");
   const scheduled = quests.filter((quest) => quest.stage !== "proposed");
   const proposals = quests.length - scheduled.length;
-  const topValue = (values.data?.triples ?? [])
-    .map(claimSupport)
-    .sort(byNetSupport)[0];
+  // the first of the values' own list
+  const topValue = claimItems(values.data?.triples ?? []).sort(
+    (a, b) => mostBacked(a, b) || newest(a, b),
+  )[0];
   const valueCount = values.data?.triples.length ?? 0;
   const lineCount = lines.data?.triples.length ?? 0;
 
@@ -107,7 +109,7 @@ export function Home({ treasuryUsd }: HomeProps) {
             figure={valueCount.toString()}
             label={
               topValue
-                ? `proposed, “${topValue.name}” leads`
+                ? `proposed, “${topValue.title}” leads`
                 : valueCount === 1
                   ? "value proposed"
                   : "values proposed"

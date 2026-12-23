@@ -13,10 +13,12 @@ import { ArrowLeft } from "lucide-react";
 import { View, ViewNote, type ViewProps } from "@/components/view";
 import type { StageGroup, ViewItem } from "@/components/view-items";
 import { readView } from "@/components/view-state";
+import type { ClaimStandings } from "@/quests/standings";
 
 import { StakeDistribution } from "./stake-distribution";
+import { StakeFromPerspective } from "./stake-from-perspective";
 import type { ClaimHint } from "./types";
-import { useStakeSeveral } from "./use-stake-several";
+import { useStakeSeveral, VIEW_ID } from "./use-stake-several";
 
 /** What the page says above the claims of one stage. */
 export interface StageStakes {
@@ -42,6 +44,8 @@ export interface StakeViewProps<T extends ViewItem> extends Omit<
   stakes: Partial<Record<Stage, StageStakes>>;
   /** What a claim says, and what FOR and AGAINST say of it. */
   claimHint: ClaimHint;
+  /** The members' vote on the claims: with it, one picks the perspective the sliders start from. */
+  standings?: ClaimStandings;
 }
 
 /**
@@ -49,13 +53,25 @@ export interface StakeViewProps<T extends ViewItem> extends Omit<
  * several" opens its claims together, to split one amount between them, FOR
  * or AGAINST, as the votes on a quest's entries are.
  */
-export function StakeView<T extends ViewItem>({
+export function StakeView<T extends ViewItem>(
+  props: StakeViewProps<T>,
+): ReactNode {
+  return (
+    // the links that open and close the sliders lead here, on a page with more above
+    <div id={VIEW_ID} className="scroll-mt-6">
+      <StakeViewContent {...props} />
+    </div>
+  );
+}
+
+function StakeViewContent<T extends ViewItem>({
   claims,
   itemOf,
   isLoadingClaims,
   hasClaimsError,
   stakes,
   claimHint,
+  standings,
   ...view
 }: StakeViewProps<T>): ReactNode {
   const [params] = useSearchParams();
@@ -116,14 +132,21 @@ export function StakeView<T extends ViewItem>({
         {said.intro}
       </p>
       <div className="mt-4">
-        {claims && triples.length > 0 ? (
+        {!claims || triples.length === 0 ? (
+          view.empty(stage)
+        ) : standings ? (
+          <StakeFromPerspective
+            claims={{ ...claims, triples }}
+            standings={standings}
+            userAddress={view.me}
+            claimHint={claimHint}
+          />
+        ) : (
           <StakeDistribution
             triplesData={{ ...claims, triples }}
             userAddress={view.me}
             claimHint={claimHint}
           />
-        ) : (
-          view.empty(stage)
         )}
       </div>
     </section>

@@ -24,6 +24,7 @@ import { ComposerForm } from "@/components/composer-form";
 import { Field } from "@/components/forms";
 import { useProtocolConfig } from "@/intuition/multivault";
 
+import { claimHref } from "./claim-words";
 import { useProposeClaim } from "./dao-claims";
 
 /** The draft's fields a value or a budget line fills. The stake stays, for the next one. */
@@ -43,7 +44,7 @@ const toWei = (v: string) => {
 const fmt = (wei: bigint) =>
   `${Number(formatEther(wei)).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${INTUITION.currencySymbol}`;
 
-/** The words of each form: what it asks, an example of a good answer, and where it is shown. */
+/** The words of each form: what it asks, an example of a good answer, and what the notice says after. */
 const WORDS: Record<
   DaoClaimKind,
   {
@@ -52,7 +53,6 @@ const WORDS: Record<
     descriptionHint: string;
     descriptionPlaceholder: string;
     proposed: string;
-    href: string;
     action: string;
   }
 > = {
@@ -64,8 +64,7 @@ const WORDS: Record<
     descriptionPlaceholder:
       "We publish what we decide and what we spend, so anyone can check it and build on it.",
     proposed: "Value proposed",
-    href: "/values",
-    action: "Open values",
+    action: "Open the value",
   },
   budgetLine: {
     nameLabel: "Budget line",
@@ -75,8 +74,7 @@ const WORDS: Record<
     descriptionPlaceholder:
       "Meetups and workshops run by members, paid on a report of what happened.",
     proposed: "Budget line proposed",
-    href: "/budget",
-    action: "Open the budget",
+    action: "Open the budget line",
   },
 };
 
@@ -122,7 +120,7 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
     return {
       title: res.created ? words.proposed : "Stake added",
       description: `${name.trim()}, ${fmt(stake)} FOR`,
-      href: words.href,
+      href: claimHref(kind, res.itemId),
       action: words.action,
       hashes: [res.hash],
     };

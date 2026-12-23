@@ -43,7 +43,12 @@ const TYPE: ViewType<ViewItem> = {
     ended: { label: "Ended", first: latest("endDate") },
   },
   mine: { proposed: "Proposed by me", backed: "Backed by me" },
-  usual: "What’s next",
+  orders: {
+    next: "What’s next",
+    support: "Most support",
+    members: "Members’ vote",
+    newest: "Newest",
+  },
 };
 
 describe("groupByStage", () => {
@@ -133,6 +138,20 @@ describe("groupByStage", () => {
       ids(groupByStage(pair, { ...all, order }, TYPE)[0].items);
     expect(by("support")).toEqual(["backed", "recent"]);
     expect(by("newest")).toEqual(["recent", "backed"]);
+  });
+
+  it("orders by the members' vote, whatever is staked, with the ones it is against last", () => {
+    const [group] = groupByStage(
+      [
+        item("rich", { support: support(99n), memberShare: 0.1 }),
+        item("chosen", { support: support(1n), memberShare: 0.6 }),
+        item("refused", { support: support(50n), memberShare: -0.3 }),
+        item("unread", { support: support(5n), memberShare: undefined }),
+      ],
+      { ...all, order: "members" },
+      TYPE,
+    );
+    expect(ids(group.items)).toEqual(["chosen", "rich", "unread", "refused"]);
   });
 });
 
