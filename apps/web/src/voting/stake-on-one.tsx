@@ -4,7 +4,6 @@ import { Link } from "react-router";
 import type { GetTriplesWithPositionsData } from "@intuition-box/core/intuition/queries";
 
 import { StakeDistribution } from "./stake-distribution";
-import type { ClaimHint } from "./types";
 
 export interface StakeOnOneProps {
   title: string;
@@ -17,7 +16,6 @@ export interface StakeOnOneProps {
   missing: ReactNode;
   /** The others to weigh it against. */
   compare: { href: string; label: string };
-  claimHint: ClaimHint;
   userAddress?: string;
 }
 
@@ -29,7 +27,6 @@ export function StakeOnOne({
   isLoading,
   missing,
   compare,
-  claimHint,
   userAddress,
 }: StakeOnOneProps) {
   return (
@@ -53,9 +50,8 @@ export function StakeOnOne({
           <p className="py-6 text-muted">Loading…</p>
         ) : claims?.triples.length ? (
           <StakeDistribution
-            embedded
+            isSingle
             triplesData={claims}
-            claimHint={claimHint}
             userAddress={userAddress}
           />
         ) : (

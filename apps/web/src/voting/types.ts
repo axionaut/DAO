@@ -6,6 +6,8 @@ export const ClaimPosition = {
   claimAgainst: "against",
 } as const;
 
+export type ClaimSide = (typeof ClaimPosition)[keyof typeof ClaimPosition];
+
 /**
  * Display currency. Intuition V2 stakes are denominated in TRUST (tTRUST on
  * testnet), see `INTUITION.currencySymbol`. There is no USD conversion: the old

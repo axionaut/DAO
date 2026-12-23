@@ -19,7 +19,7 @@ import { Subject } from "rxjs";
 import { distinctUntilChanged } from "rxjs/operators";
 import { formatUnits, parseEther, type Hex } from "viem";
 
-import { DEFAULT_FLOAT, fmtTrust } from "@/components/amount";
+import { DEFAULT_FLOAT, fmtTrust, parseAmount } from "@/components/amount";
 import { AmountForm } from "@/components/amount-form";
 import { AccountSetup } from "@/delegation/account-setup";
 import { BrowserKeys } from "@/delegation/manager-security";
@@ -37,6 +37,7 @@ import {
   resetAllSliders as resetAllSlidersWithValidation,
   resetSingleSlider as resetSingleSliderWithValidation,
 } from "./handle-slider-change";
+import { OneClaimForm } from "./one-claim-form";
 import {
   PendingOperationsPanel,
   type OpLine,
@@ -44,7 +45,12 @@ import {
   type OpStep,
 } from "./pending-operations-panel";
 import { sortItems } from "./sort-items";
-import { type ClaimHint, ClaimPosition, type VoteItem } from "./types";
+import {
+  type ClaimHint,
+  ClaimPosition,
+  type ClaimSide,
+  type VoteItem,
+} from "./types";
 import { castOutcome, useOwnVote } from "./use-own-vote";
 import { VotingPageView } from "./voting-page-view";
 
@@ -85,8 +91,8 @@ interface VotingPageProps {
   renderBeside?: (tripleId: string) => React.ReactNode;
   /** The quest's atom: votes go through this browser's key when the account is set up (ADR 0070). */
   questId?: string;
-  /** One claim inside another page: no full-page height, sticky footer or paging. */
-  embedded?: boolean;
+  /** One claim, on its item's own page: a side and an amount instead of the sliders. */
+  isSingle?: boolean;
 }
 
 /** User's position on a triple, valued in assets (wei) via the share price. */
@@ -112,7 +118,7 @@ const totalUserStake = (triples: TripleWithPositions[]) =>
   }, 0);
 
 export const StakeDistribution = ({
-  embedded = false,
+  isSingle = false,
   triplesData,
   userAddress,
   ranking,
@@ -147,12 +153,13 @@ export const StakeDistribution = ({
 
   // Total amount (in TRUST) the user wants to have staked on this quest.
   // Starts at the value of their existing positions.
-  const [ethAmount, setEthAmount] = useState(() => {
+  const heldAmount = () => {
     const total = totalUserStake(triplesData?.triples ?? []);
     // 6 decimals: readable in the input; rounding noise is below the
     // minimum-deposit threshold, so it never creates phantom changes
     return total > 0 ? Number(total.toFixed(6)).toString() : "0.01";
-  });
+  };
+  const [ethAmount, setEthAmount] = useState(heldAmount);
 
   // Initial slider values = share of each existing position in the total
   const initialSliderValues = (() => {
@@ -767,9 +774,95 @@ export const StakeDistribution = ({
     sliderSubject.current.next({ id, value: 0 });
   };
 
+  const operationsPanel = (
+    <>
+      {run && <PendingOperationsPanel run={run} onClose={closeRun} />}
+      {topUp && (
+        <KeyTopUp
+          need={topUp.need}
+          have={topUp.have}
+          topUp={ownVote.topUpKey}
+          onDone={() => setTopUp(null)}
+        />
+      )}
+      {showSetup && (
+        <SetupDialog hook={setup} onClose={() => setShowSetup(false)} />
+      )}
+    </>
+  );
+
+  const single = isSingle ? data[0] : undefined;
+  // the whole amount goes to the side picked, as a slider pushed to its end
+  const pick = (id: string, side: ClaimSide | null) =>
+    setSliderValues(
+      side ? { [id]: side === ClaimPosition.claimFor ? 100 : -100 } : {},
+    );
+  // one claim: the amount follows the stake held, so one that just landed,
+  // less its fee, leaves nothing to add
+  const heldShares = single?.userShares ?? "0";
+  const [seenShares, setSeenShares] = useState(heldShares);
+  if (single && seenShares !== heldShares) {
+    setSeenShares(heldShares);
+    setEthAmount(heldAmount());
+    pick(single.id, single.positionDirection ?? null);
+  }
+
+  if (single) {
+    const slider = sliderValues[single.id] ?? 0;
+    const side: ClaimSide | null =
+      slider > 0
+        ? ClaimPosition.claimFor
+        : slider < 0
+          ? ClaimPosition.claimAgainst
+          : null;
+    const { problem } = parseAmount(ethAmount);
+    const [deposit] = plan.deposits;
+    const [redeem] = plan.redeems;
+    const isTooSmall = plan.skipped.length > 0;
+    // an amount left empty or too small would read as a withdrawal of it all
+    const isBlocked = !!problem || isTooSmall;
+    // what the button does: with one claim there is one change at most
+    const label = (() => {
+      if (needsWallet) return "Connect wallet to stake";
+      if (syncing) return "Syncing your stake…";
+      if (problem) return "Enter an amount";
+      if (isTooSmall)
+        return `At least ${fmtTrust(protocolConfig?.minDeposit ?? 0n)}`;
+      if (redeem && !deposit) return "Withdraw the difference";
+      if (!deposit) return hasPositions ? "No change to make" : "Pick a side";
+      const to = deposit.side.toUpperCase();
+      if (redeem) return `Switch to ${to}`;
+      return `${hasPositions ? "Add" : "Stake"} ${fmtTrust(deposit.assets)} ${to}`;
+    })();
+    return (
+      <OneClaimForm
+        item={single}
+        side={side}
+        onSideChange={(next) => pick(single.id, next)}
+        amount={ethAmount}
+        problem={problem}
+        onAmountChange={(next) => {
+          setEthAmount(next);
+          pick(single.id, side);
+        }}
+        submitLabel={label}
+        canSubmit={canSubmit && (needsWallet || !isBlocked)}
+        isSubmitting={running}
+        onSubmit={() => void handleSubmit()}
+        // the button says a first stake in full
+        note={
+          running || isBlocked || !hasPositions
+            ? undefined
+            : plan.notes[single.id]?.text
+        }
+        operations={operationsPanel}
+        userAddress={userAddress || ""}
+      />
+    );
+  }
+
   return (
     <VotingPageView
-      embedded={embedded}
       selectedTab={selectedTab}
       setSelectedTab={setSelectedTab}
       tabs={tabs}
@@ -793,22 +886,7 @@ export const StakeDistribution = ({
       canSubmit={canSubmit}
       submitLabel={submitLabel}
       pendingNotes={running ? {} : plan.notes}
-      operationsPanel={
-        <>
-          {run && <PendingOperationsPanel run={run} onClose={closeRun} />}
-          {topUp && (
-            <KeyTopUp
-              need={topUp.need}
-              have={topUp.have}
-              topUp={ownVote.topUpKey}
-              onDone={() => setTopUp(null)}
-            />
-          )}
-          {showSetup && (
-            <SetupDialog hook={setup} onClose={() => setShowSetup(false)} />
-          )}
-        </>
-      }
+      operationsPanel={operationsPanel}
       isSubmitting={running}
       handleSubmit={handleSubmit}
       currentPage={currentPage}

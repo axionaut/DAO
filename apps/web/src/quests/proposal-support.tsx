@@ -1,6 +1,6 @@
 import { StakeOnOne } from "@/voting/stake-on-one";
 
-import { PROPOSAL_CLAIM, useQuestSupport } from "./use-quest-support";
+import { useQuestSupport } from "./use-quest-support";
 
 export interface ProposalSupportProps {
   questId: string;
@@ -32,7 +32,6 @@ export function ProposalSupport({
         href: "/quests?stage=proposed",
         label: "Compare all proposals",
       }}
-      claimHint={PROPOSAL_CLAIM}
       userAddress={userAddress}
     />
   );

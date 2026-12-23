@@ -90,8 +90,6 @@ interface VotingPageViewProps {
   isSubmitting?: boolean;
   /** The vote has ended: same cards and percentages, nothing to move or submit. */
   readOnly?: boolean;
-  /** One claim inside another page: no full-page height, sticky footer or paging. */
-  embedded?: boolean;
   /** Extra content at the bottom of each card (e.g. the members' breakdown). */
   renderExtra?: (item: VoteItem) => ReactNode;
   /** Read-only cards: content beside the percentage (e.g. the entry's reward). */
@@ -99,7 +97,6 @@ interface VotingPageViewProps {
 }
 
 export const VotingPageView = ({
-  embedded = false,
   ethAmount,
   setEthAmount,
   totalAbsoluteValue,
@@ -355,14 +352,7 @@ export const VotingPageView = ({
         </div>
 
         {/* Fixed container at bottom */}
-        <div
-          className={cn(
-            "bottom-0 z-30 p-4",
-            embedded
-              ? "pb-0"
-              : "sticky bg-linear-to-t from-foundation via-foundation/95 to-transparent",
-          )}
-        >
+        <div className="sticky bottom-0 z-30 bg-linear-to-t from-foundation via-foundation/95 to-transparent p-4">
           <div className="mx-auto max-w-4xl">
             {!readOnly && operationsPanel}
             <div className={readOnly ? "hidden" : "mb-4 flex justify-center"}>
@@ -381,12 +371,7 @@ export const VotingPageView = ({
               </Button>
             </div>
 
-            <div
-              className={cn(
-                "flex items-center justify-center text-sm text-muted sm:justify-between",
-                embedded && "hidden",
-              )}
-            >
+            <div className="flex items-center justify-center text-sm text-muted sm:justify-between">
               <div className="hidden sm:block">{data.length} claims found</div>
               <div className="flex items-center">
                 <span className="mr-4 hidden sm:inline">Rows per page</span>

@@ -21,7 +21,6 @@ import { StakeOnOne } from "@/voting/stake-on-one";
 
 import { MEMBER_VIEW } from "./member-view";
 import { useMembershipClaims } from "./members";
-import { MEMBERSHIP_CLAIM } from "./membership-claim";
 import { accountOf } from "./use-member-items";
 import { usePeople } from "./use-people";
 
@@ -119,7 +118,6 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
                   label: "Compare the nominations",
                 }
           }
-          claimHint={MEMBERSHIP_CLAIM}
           userAddress={userAddress}
         />
       </section>

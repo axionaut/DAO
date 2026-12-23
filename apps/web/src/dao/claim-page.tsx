@@ -125,7 +125,6 @@ export function ClaimPage({
           isLoading={false}
           missing={words.missing}
           compare={words.compare}
-          claimHint={words.hint}
           userAddress={userAddress}
         />
       </section>

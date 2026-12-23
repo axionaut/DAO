@@ -238,6 +238,8 @@ as tabs (open point 4).
 
 - **A value and a budget line have the page**, with the main column and the properties panel. On a
   narrow column the panel comes between what the item is and what one does with it.
+- **Staking on one item is a side and an amount** (ADR 0145), on the quest proposal's and the
+  person's pages too.
 - **Not yet.** The activity. The quest and the person on the same layout. The decisions as actions.
   The item's name in the browser's tab.
 
