@@ -14,10 +14,17 @@ import type { ActivityFeedProps } from "./activity-feed";
 import { ActivityPage } from "./activity-page";
 
 /** What the page asks the feed for, last. */
-const asked = vi.hoisted(() => ({ kinds: [] as readonly string[] }));
+const asked = vi.hoisted(() => ({
+  kinds: [] as readonly string[],
+  ended: [] as readonly string[],
+}));
+vi.mock("@/quests/use-quests", () => ({
+  useEndedQuests: () => [{ id: "0xq", title: "Ship a video", end: new Date() }],
+}));
 vi.mock("./activity-feed", () => ({
-  ActivityFeed: ({ title, page, kinds }: ActivityFeedProps) => {
+  ActivityFeed: ({ title, page, kinds, ended }: ActivityFeedProps) => {
     asked.kinds = kinds ?? [];
+    asked.ended = (ended ?? []).map((quest) => quest.id);
     return (
       <>
         <h1>{title}</h1>
@@ -66,6 +73,15 @@ describe("the Activity page", () => {
     await waitFor(() => expect(router.state.location.search).toBe(""));
     await act(() => router.navigate(-1));
     await waitFor(() => expect(pressed()).toEqual(["Quests"]));
+  });
+
+  it("tells of the quests that ended with the quests, not with the rest", () => {
+    open("/activity");
+    expect(asked.ended).toEqual(["0xq"]);
+    open("/activity?type=quests");
+    expect(asked.ended).toEqual(["0xq"]);
+    open("/activity?type=values");
+    expect(asked.ended).toEqual([]);
   });
 
   it("opens on the type a link asks for, and on everything when it knows no such type", () => {

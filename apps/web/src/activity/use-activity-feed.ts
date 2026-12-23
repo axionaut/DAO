@@ -3,12 +3,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   claimActivity,
   daoActivity,
+  datesOf,
+  isDateClaim,
   ITEM_KINDS,
   itemKindOf,
   questActivity,
   type ActivityRead,
   type ItemClaim,
   type ItemKind,
+  type QuestDates,
 } from "@intuition-box/core/dao/activity";
 import {
   isDelegated,
@@ -31,11 +34,10 @@ import {
 import { getAddress, isAddress } from "viem";
 
 import { useCurveId } from "@/intuition/multivault";
+import { isAdmin } from "@/quests/admins";
 
 import { useItemClaims } from "./use-item-claims";
 import { useRedeemedTxs } from "./use-redeemed-txs";
-
-export type ActivityKind = "submitted" | "voted" | "withdrew" | "flipped";
 
 /** What an event is about. */
 export interface ActivityItem {
@@ -47,18 +49,12 @@ export interface ActivityItem {
   address: string | null;
 }
 
-export interface ActivityEvent {
+/** What an account did to something members decide. */
+interface Act {
   id: string;
-  kind: ActivityKind;
   /** the claim it is on */
   claimId: string;
   item: ActivityItem;
-  /** FOR / AGAINST for votes and withdrawals; the new side for a flip */
-  side?: "for" | "against";
-  /** flips only: the side that was withdrawn */
-  fromSide?: "for" | "against";
-  /** flips only: assets withdrawn from the old side (wei) */
-  withdrawnAmount?: bigint;
   at: Date;
   txHash: string;
   account: { id: string; label: string; image: string | null };
@@ -69,6 +65,28 @@ export interface ActivityEvent {
   /** assets moved, in wei (initial stake for a submission) */
   amount: bigint;
 }
+
+/** Something proposed, or a stake placed, moved or withdrawn. */
+export interface StakeEvent extends Act {
+  kind: "submitted" | "voted" | "withdrew" | "flipped";
+  /** FOR / AGAINST for votes and withdrawals; the new side for a flip */
+  side?: "for" | "against";
+  /** flips only: the side that was withdrawn */
+  fromSide?: "for" | "against";
+  /** flips only: assets withdrawn from the old side (wei) */
+  withdrawnAmount?: bigint;
+}
+
+/** The dates an admin gave a quest, which schedules it (glossary, Scheduled quest), or took back. */
+export interface DatesEvent extends Act {
+  kind: "scheduled" | "unscheduled";
+  dates: QuestDates;
+}
+
+export type ActivityEvent = StakeEvent | DatesEvent;
+
+export const isStake = (event: ActivityEvent): event is StakeEvent =>
+  event.kind !== "scheduled" && event.kind !== "unscheduled";
 
 export type FeedStatus = "connecting" | "live" | "polling" | "error";
 
@@ -113,7 +131,8 @@ function subjectOf(
 /**
  * Merge both feeds into one timeline. A submission's creation also emits a
  * deposit signal (the proposer's initial stake) in the same transaction: fold
- * it into the "submitted" event instead of listing it twice.
+ * it into the "submitted" event instead of listing it twice. An admin's stakes
+ * on a quest's two dates are one event.
  */
 function merge(
   signals: ActivitySignal[],
@@ -125,12 +144,44 @@ function merge(
     triples.map((t) => [`${t.transaction_hash}:${t.term_id}`, t]),
   );
   const initialStake = new Map<string, bigint>();
+  const dated = new Map<string, DatesEvent>();
   const events: ActivityEvent[] = [];
 
   for (const s of signals) {
-    const subject = subjectOf(s.term?.triple, kinds);
-    if (!subject) continue;
+    const claim = s.term?.triple;
+    const subject = subjectOf(claim, kinds);
+    if (!claim || !subject) continue;
     const side = s.term?.type === "CounterTriple" ? "against" : "for";
+    if (isDateClaim(claim)) {
+      const account = accountOf(signalAccount(s));
+      const dates = datesOf(claim);
+      // only an admin's stake FOR a date gives it to the quest
+      if (!dates || side === "against" || !isAdmin(account.id)) continue;
+      const kind = s.redemption_id ? "unscheduled" : "scheduled";
+      const id = [kind, s.transaction_hash, account.id, subject.item.id].join(
+        ":",
+      );
+      const other = dated.get(id);
+      if (other) {
+        other.dates = { ...other.dates, ...dates };
+        continue;
+      }
+      const event: DatesEvent = {
+        id,
+        kind,
+        dates,
+        at: new Date(s.created_at),
+        txHash: s.transaction_hash,
+        account,
+        delegated: false,
+        ...subject,
+        // the minimum a stake takes: it says nothing of the quest
+        amount: 0n,
+      };
+      dated.set(id, event);
+      events.push(event);
+      continue;
+    }
     const key = `${s.transaction_hash}:${subject.claimId}`;
     if (s.deposit_id && side === "for" && created.has(key)) {
       initialStake.set(key, (initialStake.get(key) ?? 0n) + BigInt(s.delta));
@@ -152,7 +203,8 @@ function merge(
 
   for (const t of triples) {
     const subject = subjectOf(t, kinds);
-    if (!subject) continue;
+    // a date someone claimed: it counts once an admin holds it
+    if (!subject || isDateClaim(t)) continue;
     events.push({
       id: `submitted:${t.term_id}`,
       kind: "submitted",
@@ -192,7 +244,7 @@ function groupFlips(events: ActivityEvent[]): ActivityEvent[] {
     const w = events
       .slice(i + 1)
       .find(
-        (e) =>
+        (e): e is StakeEvent =>
           !used.has(e.id) &&
           e.kind === "withdrew" &&
           e.account.id.toLowerCase() === vote.account.id.toLowerCase() &&
@@ -225,8 +277,8 @@ const once = <T>(rows: readonly T[], idOf: (row: T) => string): T[] => [
 export interface ActivityFeedOptions {
   /** one quest: its entries and their votes */
   questId?: string;
-  /** with a quest: the claim that proposed it and the stakes on it, besides its entries */
-  withProposal?: boolean;
+  /** with a quest: the claim that proposed it, the stakes on it and its dates, besides its entries */
+  isWholeQuest?: boolean;
   /** one claim, a value's, a budget line's or a membership's: its own, or besides the `account`'s */
   claimId?: string;
   /** a wallet address: only what it did (spec/plan/profile.md "Decided" 7) */
@@ -238,11 +290,12 @@ export interface ActivityFeedOptions {
 
 /**
  * Live activity, newest first: what was proposed, submitted or nominated,
- * and the stakes placed, moved and withdrawn. It is the whole DAO's, or one
- * quest's (`questId`), one claim's (`claimId`), one wallet's (`account`). A
- * wallet's holds the deposits a delegate cast for it, read as its own (ADR
- * 0020), and the votes it cast for others as a delegate (ADR 0023). A wallet
- * and a claim together are what someone did, and what was done about them.
+ * the stakes placed, moved and withdrawn, and the dates admins gave the
+ * quests. It is the whole DAO's, or one quest's (`questId`), one claim's
+ * (`claimId`), one wallet's (`account`). A wallet's holds the deposits a
+ * delegate cast for it, read as its own (ADR 0020), and the votes it cast for
+ * others as a delegate (ADR 0023). A wallet and a claim together are what
+ * someone did, and what was done about them.
  * A plain request brings the first rows, then GraphQL subscriptions over
  * websocket keep them current (Hasura live queries re-send the result on every
  * change); falls back to polling if the socket fails.
@@ -250,7 +303,7 @@ export interface ActivityFeedOptions {
  */
 export function useActivityFeed({
   questId,
-  withProposal = false,
+  isWholeQuest = false,
   claimId,
   account,
   kinds = ITEM_KINDS,
@@ -298,7 +351,8 @@ export function useActivityFeed({
   const isSettled = redeemed.settled && (!isWide || known.settled);
   const reads = useMemo((): ActivityRead[] | null => {
     if (!isSettled) return null;
-    if (questId) return [questActivity(questId, { curveId, withProposal })];
+    if (questId)
+      return [questActivity(questId, { curveId, isWhole: isWholeQuest })];
     return [
       ...(isWide
         ? daoActivity({
@@ -315,7 +369,7 @@ export function useActivityFeed({
     isSettled,
     isWide,
     questId,
-    withProposal,
+    isWholeQuest,
     claimId,
     kinds,
     curveId,

@@ -255,8 +255,8 @@ ADR 0153).
 - **The browser's tab names the item.**
 - **Every item has its activity** (ADR 0170), and `/activity` holds the whole DAO's by day, or one
   type's. One transaction is one line, and an admin's stake on a membership reads "approved".
-- **Not yet.** Changing the dates of a quest that is already scheduled. Who scheduled a quest and who won
-  it, in its activity.
+- **The activity says who scheduled a quest, and who won it** (ADR 0172), from the vote at its close.
+- **Not yet.** Changing the dates of a quest that is already scheduled.
 
 ## The command menu
 

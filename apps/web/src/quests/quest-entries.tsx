@@ -4,7 +4,10 @@ import {
   sharesOf,
   type GetTriplesWithPositionsData,
 } from "@intuition-box/core/intuition/queries";
-import { wholePercents } from "@intuition-box/core/quests/score-standings";
+import {
+  wholePercents,
+  winnersOf,
+} from "@intuition-box/core/quests/score-standings";
 
 import { ButtonLink } from "@/components/button-link";
 import { useComposerHref } from "@/components/use-composer-href";
@@ -117,7 +120,7 @@ export function QuestEntries({
       </ViewNote>
     );
 
-  const winners = members.standings.filter((s) => s.split > 0);
+  const winners = winnersOf(members.standings);
   const percents = wholePercents(winners.map((w) => w.split));
   const prizeOf = (tripleId: string) => {
     const i = winners.findIndex((w) => w.tripleId === tripleId);

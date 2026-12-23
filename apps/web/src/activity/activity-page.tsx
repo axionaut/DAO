@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router";
 import { ITEM_KINDS, type ItemKind } from "@intuition-box/core/dao/activity";
 import { ToggleGroup, ToggleGroupItem } from "@waveso/ui/toggle-group";
 
+import { useEndedQuests } from "@/quests/use-quests";
+
 import { ActivityFeed } from "./activity-feed";
 
 /** What the page can be narrowed to, in the sidebar's order. A quest's entries go with it. */
@@ -26,6 +28,7 @@ export function ActivityPage() {
   const [params, setParams] = useSearchParams();
   // a type the page doesn't know, as in a link made by hand, reads as all of them
   const type = TYPES.find((t) => t.value === params.get(PARAM)) ?? TYPES[0];
+  const ended = useEndedQuests();
 
   const pick = (value: string) =>
     setParams(
@@ -69,6 +72,7 @@ export function ActivityPage() {
           ),
         }}
         kinds={type.kinds}
+        ended={type.kinds.includes("quest") ? ended : undefined}
         limit={100}
       />
     </div>

@@ -16,8 +16,8 @@ export type HistoryAccount = {
 /** The part of a feed event this module reads. */
 export type HistoryEvent = {
   id: string;
-  /** `flipped` moved a stake to the item's other side */
-  kind: "submitted" | "voted" | "withdrew" | "flipped";
+  /** what was done: `flipped` moved a stake to the item's other side */
+  kind: string;
   item: { kind: string };
   txHash: string;
   at: Date;

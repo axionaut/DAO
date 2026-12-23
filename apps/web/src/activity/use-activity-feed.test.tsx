@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { wrapper } from "@/test/delegation-harness";
 
-import { useActivityFeed } from "./use-activity-feed";
+import { isStake, useActivityFeed } from "./use-activity-feed";
 
 vi.mock(
   "wagmi",
@@ -24,6 +24,13 @@ vi.mock(
   "@/intuition/multivault",
   async () => (await import("@/test/delegation-harness")).multivaultMock,
 );
+
+/** A quest admin, the only one. */
+const ADMIN = vi.hoisted(() => "0x868fE5943fc9F1f515b72601951eFA20B693Daf0");
+vi.mock("@/lib/constants", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  QUEST_ADMINS: [ADMIN.toLowerCase()],
+}));
 
 type Variables = { where: Record<string, unknown>; limit: number };
 /** The indexer's subscriptions: the document and the variables each one was opened with. */
@@ -407,5 +414,112 @@ describe("useActivityFeed: everything members decide (ADR 0170)", () => {
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.events).toEqual([]);
+  });
+});
+
+/** A stake on one of the dates of a quest, as an admin's: `(quest, starts_on, 1796515200)`. */
+const dateStake = (
+  predicate: "starts_on" | "ends_on",
+  time: string,
+  over: Record<string, unknown> = {},
+) =>
+  signal(`${predicate}-${time}`, {
+    transaction_hash: "0xschedule",
+    account: { id: ADMIN, label: "admin", image: null },
+    deposit: null,
+    term: { type: "Triple", triple: dateClaim(predicate, time) },
+    ...over,
+  });
+const dateClaim = (predicate: string, time: string) => ({
+  term_id: `claim-${predicate}-${time}`,
+  subject: { term_id: "0xquest", label: "Ship a video", data: null },
+  predicate: { label: predicate },
+  object: { term_id: `atom-${time}`, label: "json object", data: time },
+});
+/** December 6 to 13, 2026, as the enforcer reads them. */
+const START = "1796515200";
+const END = "1797206399";
+
+describe("useActivityFeed: who scheduled a quest (ADR 0172)", () => {
+  const read = async () => {
+    const { result } = renderHook(() => useActivityFeed({}), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    return result.current.events;
+  };
+
+  it("reads an admin's stakes on its two dates as one event, about the quest", async () => {
+    indexer.signals = [
+      dateStake("ends_on", END),
+      dateStake("starts_on", START),
+    ];
+    const [event, ...others] = await read();
+    expect(others).toEqual([]);
+    expect(event).toMatchObject({
+      kind: "scheduled",
+      item: { kind: "quest", id: "0xquest", label: "Ship a video" },
+      account: { id: ADMIN },
+      dates: {
+        start: new Date("2026-12-06T00:00:00Z"),
+        end: new Date("2026-12-13T23:59:59Z"),
+      },
+      // the minimum a stake takes says nothing of the quest
+      amount: 0n,
+      quest: null,
+    });
+    expect(isStake(event)).toBe(false);
+  });
+
+  it("reads the dates an admin takes back as another event", async () => {
+    const out = { deposit_id: null, redemption_id: "r" };
+    indexer.signals = [
+      dateStake("starts_on", START, { ...out, transaction_hash: "0xback" }),
+      dateStake("ends_on", END, { ...out, transaction_hash: "0xback" }),
+      dateStake("starts_on", START),
+      dateStake("ends_on", END),
+    ].map((row, i) => ({ ...row, id: `s-${i}` }));
+    expect((await read()).map((e) => e.kind)).toEqual([
+      "unscheduled",
+      "scheduled",
+    ]);
+  });
+
+  it("leaves out a date anyone else holds, one held AGAINST, one no one can read, and the claim of one", async () => {
+    indexer.signals = [
+      dateStake("starts_on", START, {
+        account: { id: OWNER, label: "alice", image: null },
+      }),
+      dateStake("ends_on", END, {
+        term: { type: "CounterTriple", triple: dateClaim("ends_on", END) },
+      }),
+      dateStake("starts_on", "2026-11-30"),
+    ];
+    indexer.triples = [
+      {
+        ...dateClaim("starts_on", START),
+        created_at: "2026-12-05T09:00:00Z",
+        transaction_hash: "0xclaim",
+        creator: { id: ADMIN, label: "admin", image: null },
+      },
+    ];
+    expect(await read()).toEqual([]);
+  });
+
+  it("leaves the dates out of a quest's participation, which asks for its entries alone", async () => {
+    renderHook(() => useActivityFeed({ questId: "0xquest" }), {
+      wrapper: wrapper(),
+    });
+    await waitFor(() => expect(opened).toHaveLength(2));
+    expect(JSON.stringify(signalSubs())).not.toContain("starts_on");
+    opened.length = 0;
+    renderHook(
+      () => useActivityFeed({ questId: "0xquest", isWholeQuest: true }),
+      {
+        wrapper: wrapper(),
+      },
+    );
+    await waitFor(() => expect(opened).toHaveLength(2));
+    expect(JSON.stringify(signalSubs())).toContain("starts_on");
   });
 });

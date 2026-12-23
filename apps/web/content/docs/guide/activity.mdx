@@ -20,7 +20,7 @@ The app shows what people do to the things members decide, as it happens on chai
 | Place                                      | What it tells                                                         |
 | ------------------------------------------ | --------------------------------------------------------------------- |
 | **Activity** page in the menu              | Everything in the DAO, by day. Pick a type to see only that one.      |
-| "Activity" on a quest's page               | That quest, from its proposal on, with its entries and their votes    |
+| "Activity" on a quest's page               | That quest, from its proposal to who won it, with every vote between  |
 | "Activity" on a value's or a budget line's | Who proposed it, and every stake on it since                          |
 | "Activity" on a person's page              | What they did in the DAO, and who nominated, approved and backed them |
 | "History" tab of your **Profile**          | What you did, and the votes cast for you or by you as a delegate      |
@@ -52,11 +52,14 @@ The Activity page keeps the type in its address, so you can share it. `/activity
 | _account_ staked FOR the value _name_           | It staked on a value, a budget line, a proposed quest or a membership.                                        |
 | _account_ switched from FOR to AGAINST _name_   | It moved its stake to the other side of the same thing.                                                       |
 | _account_ withdrew a stake FOR the value _name_ | It took back a stake, or a part of it. On an entry it reads "a vote".                                         |
+| _account_ scheduled the quest _name_ for _days_ | An admin gave it its dates, by staking on them. "Withdrew the dates" when an admin took them back.            |
+| The quest _name_ ended, won by _entries_        | Its last day is over. The entries that share the reward, the first one first.                                 |
 
 - On an item's own page the line doesn't repeat its name. It says "this value", or "them" on a person's page.
 - In your History, a line about you says "You".
 - A person's name opens their page, and a green ring around their face means they are a member. The time opens the transaction in the block explorer.
 - The amount is what the stake moved, or what was staked while proposing.
+- The end of a quest is the one line nobody did. Its winners are the [results at the close](/docs/guide/results), and its time leads to them. When the app can't read that vote, the line only says that the quest ended.
 
 ### Several things at once
 
@@ -133,4 +136,4 @@ The page of a running or ended quest has a "Participation" section built from th
 - A chart of the activity over the session.
 - A chart of each entry's share of the members' vote over time.
 
-Sources: ADR 0020, ADR 0023, ADR 0024, ADR 0025, ADR 0096, ADR 0170, `spec/plan/profile.md`, `packages/core/src/dao/activity.ts`, `packages/core/src/delegation/history-casts.ts`, `apps/web/src/activity/activity-feed.tsx`, `apps/web/src/activity/activity-row.tsx`, `apps/web/src/activity/activity-page.tsx`, `apps/web/src/activity/item-activity.tsx`, `apps/web/src/activity/use-activity-feed.ts`, `apps/web/src/quests/quest-participation.tsx`, `apps/web/src/routes/profile.tsx`.
+Sources: ADR 0020, ADR 0023, ADR 0024, ADR 0025, ADR 0096, ADR 0170, ADR 0172, `spec/plan/profile.md`, `packages/core/src/dao/activity.ts`, `packages/core/src/delegation/history-casts.ts`, `apps/web/src/activity/activity-feed.tsx`, `apps/web/src/activity/activity-row.tsx`, `apps/web/src/activity/activity-page.tsx`, `apps/web/src/activity/item-activity.tsx`, `apps/web/src/activity/use-activity-feed.ts`, `apps/web/src/quests/quest-participation.tsx`, `apps/web/src/routes/profile.tsx`.

@@ -28,11 +28,15 @@ import { getAddress } from "viem";
 import { useCurveId } from "@/intuition/multivault";
 import { useIntuitionQuery } from "@/intuition/use-intuition-query";
 import { QUEST_ADMINS } from "@/lib/constants";
+import { useNow } from "@/lib/use-now";
 
 import { adminMetaValue } from "./ontology";
 
 /** Admins whose positions the schedule reads; the indexer's account ids are checksummed. */
 const SCHEDULE_ADMINS = QUEST_ADMINS.map((a) => getAddress(a));
+
+/** A quest whose name can't be read. */
+export const UNNAMED_QUEST = "Unnamed quest";
 
 export interface Quest {
   /** quest atom bytes32 term_id (route param `$id`) */
@@ -129,15 +133,9 @@ export function questLaterDates(
   return laterDateHolders(held, getAddress(account));
 }
 
-/**
- * Every quest: triples `(quest, "best of", "Intuition.box Quest")`, from anyone.
- * Reward and pinned dates come from admin-created triples (see ontology.ts),
- * timestamp dates from triples an admin holds shares on (see schedule.ts).
- */
-export function useQuests(options: { enabled?: boolean } = {}) {
+/** Every quest: triples `(quest, "best of", "Intuition.box Quest")`, from anyone, one per quest. */
+function useQuestClaims(enabled: boolean) {
   const curveId = useCurveId();
-  const enabled = options.enabled ?? true;
-
   const {
     data: triplesData,
     isLoading,
@@ -167,6 +165,36 @@ export function useQuests(options: { enabled?: boolean } = {}) {
       return true;
     });
   }, [triplesData]);
+  return { triples, isLoading, error };
+}
+
+/** A quest that ended. */
+export interface EndedQuest {
+  id: string;
+  title: string;
+  end: Date;
+}
+
+/** The quests that ended, by their dates, without the briefs `useQuests` reads. */
+export function useEndedQuests(): EndedQuest[] {
+  const { triples } = useQuestClaims(true);
+  const now = new Date(useNow(60_000));
+  return triples.flatMap(({ subject }) => {
+    if (!subject) return [];
+    const { stage, end } = questSchedule(subject.as_subject_triples, now);
+    return stage === "ended" && end
+      ? [{ id: subject.term_id, title: subject.label || UNNAMED_QUEST, end }]
+      : [];
+  });
+}
+
+/**
+ * Every quest, with its brief. Reward and pinned dates come from admin-created
+ * triples (see ontology.ts), timestamp dates from triples an admin holds
+ * shares on (see schedule.ts).
+ */
+export function useQuests(options: { enabled?: boolean } = {}) {
+  const { triples, isLoading, error } = useQuestClaims(options.enabled ?? true);
 
   // Description and brief URL are not indexed: fetch each quest's IPFS JSON.
   const ipfsResults = useQueries({
@@ -181,7 +209,7 @@ export function useQuests(options: { enabled?: boolean } = {}) {
 
     return {
       id: subject.term_id,
-      title: subject.label || ipfs?.name || "Unnamed quest",
+      title: subject.label || ipfs?.name || UNNAMED_QUEST,
       description: ipfs?.description || "",
       // object label is already "<amount> <ticker>"
       reward: adminMetaValue(meta, META.reward) || "",

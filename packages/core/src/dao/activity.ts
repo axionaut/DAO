@@ -7,10 +7,14 @@ import {
   BEST_OF,
   MEMBER_ORGS,
   MEMBER_PREDICATES,
+  META,
   QUEST_COLLECTION,
 } from "../quests/constants";
 import { MEMBERSHIP_WHERE } from "../quests/membership";
-import type { GraphqlRequest } from "../quests/schedule";
+import {
+  parseTimestampAtomText,
+  type GraphqlRequest,
+} from "../quests/schedule";
 import { DAO_CLAIMS, daoClaimsWhere, type DaoClaimKind } from "./claims";
 
 /**
@@ -38,9 +42,16 @@ const isQuest = {
   object: { label: { _eq: QUEST_COLLECTION } },
 };
 
+/** The predicates of a quest's dates, `(quest, starts_on, <unix time>)`. */
+const DATES: readonly string[] = [META.startsOn, META.endsOn];
+const isDate = { predicate: { label: { _in: DATES } } };
+
 /** The claims behind each kind of item, from anyone. */
 const CLAIMS_WHERE: Record<ItemKind, Where> = {
-  quest: isQuest,
+  // the claim that proposed it, and its dates
+  quest: {
+    _or: [isQuest, { ...isDate, subject: { as_subject_triples: isQuest } }],
+  },
   entry: {
     predicate: { label: { _eq: BEST_OF } },
     object: { as_subject_triples: isQuest },
@@ -63,8 +74,32 @@ export interface ClaimLabels {
   object: Labeled;
 }
 
+/** Whether a claim gives a quest one of its dates. */
+export const isDateClaim = ({
+  predicate,
+}: Pick<ClaimLabels, "predicate">): boolean =>
+  !!predicate?.label && DATES.includes(predicate.label);
+
+/** When a quest runs, or as much of it as one claim says. */
+export interface QuestDates {
+  start?: Date;
+  end?: Date;
+}
+
+/** The date a claim gives a quest, by its predicate; null when its object isn't a time. */
+export function datesOf(claim: {
+  predicate: Labeled;
+  object: { data: string | null } | null;
+}): QuestDates | null {
+  const seconds = parseTimestampAtomText(claim.object?.data);
+  if (seconds === null || !isDateClaim(claim)) return null;
+  const at = new Date(seconds * 1000);
+  return claim.predicate?.label === META.startsOn ? { start: at } : { end: at };
+}
+
 /** What a claim is about, by its labels; undefined when members decide nothing on it. */
 export function itemKindOf(claim: ClaimLabels): ItemKind | undefined {
+  if (isDateClaim(claim)) return "quest";
   const predicate = claim.predicate?.label;
   const object = claim.object?.label;
   if (!predicate || !object) return undefined;
@@ -143,23 +178,27 @@ export interface ActivityRead {
 /** The stakes the app counts are on MultiVault's default curve; one on another shows nowhere else either. */
 const counted = (curveId: string) => ({ curve_id: { _eq: curveId } });
 
-/** One quest's entries, with the claim that proposed it when asked for. */
+/** One quest's entries. The whole quest adds the claim that proposed it, and the stakes on its dates. */
 export function questActivity(
   questId: string,
-  { curveId, withProposal }: { curveId: string; withProposal: boolean },
+  { curveId, isWhole }: { curveId: string; isWhole: boolean },
 ): ActivityRead {
-  const claims = {
+  const stakesOn = (triple: Where) => ({
+    ...counted(curveId),
+    term: { triple },
+  });
+  const entries = {
     predicate: { label: { _eq: BEST_OF } },
-    ...(withProposal
-      ? {
-          _or: [
-            { object_id: { _eq: questId } },
-            { subject_id: { _eq: questId }, object: isQuest.object },
-          ],
-        }
-      : { object_id: { _eq: questId } }),
+    object_id: { _eq: questId },
   };
-  return { stakes: { ...counted(curveId), term: { triple: claims } }, claims };
+  if (!isWhole) return { stakes: stakesOn(entries), claims: entries };
+  const ofQuest = { subject_id: { _eq: questId } };
+  const claims = [entries, { ...ofQuest, ...isQuest }];
+  return {
+    // a date counts once an admin holds it: its stakes tell, not the claim made before them
+    stakes: stakesOn({ _or: [...claims, { ...ofQuest, ...isDate }] }),
+    claims: { _or: claims },
+  };
 }
 
 /** One claim: a value's, a budget line's or a membership's. */

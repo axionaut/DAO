@@ -469,6 +469,7 @@ export const SUB_ACTIVITY_SIGNALS = /* GraphQL */ `
           object {
             term_id
             label
+            data
           }
         }
       }
@@ -481,7 +482,8 @@ export type ActivityClaim = {
   /** an entry, a quest, a value; a membership's holds the account's address in `data` */
   subject: { term_id: string; label: string; data: string | null } | null;
   predicate: { label: string | null } | null;
-  object: { term_id: string; label: string } | null;
+  /** a quest's date holds its time in `data` */
+  object: { term_id: string; label: string; data: string | null } | null;
 };
 export type ActivitySignal = {
   id: string;
@@ -522,6 +524,7 @@ export const SUB_ACTIVITY_TRIPLES = /* GraphQL */ `
       object {
         term_id
         label
+        data
       }
     }
   }

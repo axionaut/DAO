@@ -5,7 +5,6 @@ import {
   filterHistory,
   groupHistory,
   type HistoryFilter,
-  type HistoryItem,
 } from "@intuition-box/core/delegation/history-casts";
 import { Button } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
@@ -15,8 +14,13 @@ import { dayName } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
 import { useAccountNames } from "@/members/use-account-names";
 import { useQuestMembers } from "@/quests/standings";
+import type { EndedQuest } from "@/quests/use-quests";
 
-import { ActivityRow, type ActivityPlace } from "./activity-row";
+import {
+  ActivityRow,
+  type ActivityLine,
+  type ActivityPlace,
+} from "./activity-row";
 import {
   useActivityFeed,
   type ActivityEvent,
@@ -116,25 +120,42 @@ const emptyOf = ({ questId, claimId, account }: ActivityFeedOptions) => {
     : "No activity yet. What people propose, back and vote on will appear here as it happens.";
 };
 
-type Item = HistoryItem<ActivityEvent>;
-
 /** When a line's newest event was. */
-const timeOf = (item: Item): Date => {
+const timeOf = (item: ActivityLine): Date => {
+  if (item.kind === "end") return item.quest.end;
   if (item.kind === "cast") return item.at;
   return item.kind === "batch" ? item.events[0].at : item.event.at;
 };
 
-const idOf = (item: Item): string =>
-  item.kind === "event" ? item.event.id : item.id;
+const idOf = (item: ActivityLine): string => {
+  if (item.kind === "end") return `end:${item.quest.id}`;
+  return item.kind === "event" ? item.event.id : item.id;
+};
 
-const eventsOf = (item: Item): readonly ActivityEvent[] => {
+const eventsOf = (item: ActivityLine): readonly ActivityEvent[] => {
+  if (item.kind === "end") return [];
   if (item.kind === "cast") return item.votes;
   return item.kind === "batch" ? item.events : [item.event];
 };
 
+/** The lines with the ends of the quests among them, as far back as `since` when the lines stop there. */
+const withEnds = (
+  items: readonly ActivityLine[],
+  ended: readonly EndedQuest[],
+  since: Date | undefined,
+): ActivityLine[] =>
+  [
+    ...items,
+    ...ended
+      .filter(({ end }) => !since || end >= since)
+      .map((quest) => ({ kind: "end" as const, quest })),
+  ].sort((a, b) => timeOf(b).getTime() - timeOf(a).getTime());
+
 /** The lines of each day, the newest first, as they come. */
-function byDay(items: readonly Item[]): Array<{ day: Date; items: Item[] }> {
-  const days = new Map<string, { day: Date; items: Item[] }>();
+function byDay(
+  items: readonly ActivityLine[],
+): Array<{ day: Date; items: ActivityLine[] }> {
+  const days = new Map<string, { day: Date; items: ActivityLine[] }>();
   for (const item of items) {
     const day = timeOf(item);
     const key = day.toDateString();
@@ -147,7 +168,7 @@ function byDay(items: readonly Item[]): Array<{ day: Date; items: Item[] }> {
 
 export interface ActivityFeedProps extends Omit<
   ActivityFeedOptions,
-  "withProposal"
+  "isWholeQuest"
 > {
   /** What it is called, "Activity". */
   title: string;
@@ -155,6 +176,8 @@ export interface ActivityFeedProps extends Omit<
   page?: { intro: string; controls: ReactNode };
   /** False on the page of someone else, by their `account`. */
   isOwn?: boolean;
+  /** The quests that ended, among the ones it tells of: a line at the close of each says who won. */
+  ended?: readonly EndedQuest[];
   /**
    * How many lines show before one asks for the rest, on the page of an item.
    * Without it, every line shows, under its day.
@@ -172,6 +195,7 @@ export function ActivityFeed({
   title,
   page,
   isOwn,
+  ended = [],
   preview,
   questId,
   claimId,
@@ -182,7 +206,7 @@ export function ActivityFeed({
   const isHistory = isOwn ?? !!account;
   const { events, loading, status, freshIds, redeemedTxs } = useActivityFeed({
     questId,
-    withProposal: true,
+    isWholeQuest: true,
     claimId,
     account,
     kinds,
@@ -201,11 +225,13 @@ export function ActivityFeed({
       groupHistory(events, { castBy, wallet: account ?? null, redeemedTxs }),
     [account, events, castBy, redeemedTxs],
   );
-  const shown = useMemo(
+  const done = useMemo(
     () =>
       isHistory && account ? filterHistory(items, filter, account) : items,
     [isHistory, account, items, filter],
   );
+  const isCut = events.length >= limit;
+  const shown = withEnds(done, ended, isCut ? events.at(-1)?.at : undefined);
   const visible = preview && !isWhole ? shown.slice(0, preview) : shown;
 
   const place: ActivityPlace = {
@@ -216,7 +242,7 @@ export function ActivityFeed({
     nameOf,
     now: preview ? now : undefined,
   };
-  const rows = (of: readonly Item[]) =>
+  const rows = (of: readonly ActivityLine[]) =>
     of.map((item) => (
       <ActivityRow
         key={idOf(item)}
@@ -291,9 +317,9 @@ export function ActivityFeed({
             className="mt-3"
             onClick={() => setIsWhole(true)}
           >
-            {events.length < limit
-              ? `Show all ${shown.length}`
-              : `Show the last ${shown.length}`}
+            {isCut
+              ? `Show the last ${shown.length}`
+              : `Show all ${shown.length}`}
           </Button>
         )}
       </div>

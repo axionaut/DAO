@@ -9,7 +9,7 @@ import { shareTimeline } from "@intuition-box/core/quests/share-timeline";
 import { NoValue } from "@intuition-box/ui/no-value";
 import { Button } from "@waveso/ui/button";
 
-import { useActivityFeed } from "@/activity/use-activity-feed";
+import { isStake, useActivityFeed } from "@/activity/use-activity-feed";
 import { useNow } from "@/lib/use-now";
 
 import { ActivityStrip } from "./activity-strip";
@@ -74,20 +74,21 @@ export function QuestParticipation({
 }) {
   const now = useNow(60_000);
   const feed = useActivityFeed({ questId, limit: EVENTS });
+  const events = useMemo(() => feed.events.filter(isStake), [feed.events]);
   const outcome = useQuestOutcome({ questId, end });
   const data = useMemo(
-    () => participation(feed.events, { start, end, timeZone }),
-    [feed.events, start, end, timeZone],
+    () => participation(events, { start, end, timeZone }),
+    [events, start, end, timeZone],
   );
   const timeline = useMemo(
     // a running quest is replayed up to now: its lines stop there, the axis still covers the whole session
     () =>
-      shareTimeline(feed.events, {
+      shareTimeline(events, {
         members: outcome.members,
         start,
         end: new Date(Math.min(now, end.getTime())),
       }),
-    [feed.events, outcome.members, start, end, now],
+    [events, outcome.members, start, end, now],
   );
   // the time axis the share chart uses, from the same inputs: the two charts line up
   const points = timeline.points;
@@ -111,11 +112,11 @@ export function QuestParticipation({
     });
   const sessionEvents = useMemo(
     () =>
-      feed.events.filter(
+      events.filter(
         (e) =>
           e.at.getTime() >= start.getTime() && e.at.getTime() <= end.getTime(),
       ),
-    [feed.events, start, end],
+    [events, start, end],
   );
   const totals = data.days.map(
     (d) => d.submitted + d.voted + d.flipped + d.withdrew,

@@ -5,6 +5,7 @@ import type { Standing } from "@intuition-box/core/quests/score-standings";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ActivityFeedProps } from "@/activity/activity-feed";
 import { daoClaim } from "@/test/dao-claims";
 
 import { QuestPage } from "./quest-page";
@@ -48,7 +49,14 @@ vi.mock("./quest-participation", () => ({
   QuestParticipation: () => <p>the charts</p>,
 }));
 vi.mock("@/activity/activity-feed", () => ({
-  ActivityFeed: ({ title }: { title: string }) => <h2>{title}</h2>,
+  ActivityFeed: ({ title, ended = [] }: ActivityFeedProps) => (
+    <>
+      <h2>{title}</h2>
+      {ended.map((quest) => (
+        <p key={quest.id}>the end of {quest.title}</p>
+      ))}
+    </>
+  ),
 }));
 vi.mock("@/delegation/carried-voices", () => ({ CarriedVoices: () => null }));
 vi.mock("@/voting/stake-distribution", () => ({
@@ -227,6 +235,16 @@ describe("A quest's page", () => {
     expect(screen.queryByRole("link", { name: "Submit an entry" })).toBeNull();
     expect(screen.getByText(/2 of 12 members voted/)).toBeTruthy();
     expect(screen.getByText(/Counted at block 9595542/)).toBeTruthy();
+  });
+
+  it("has its end in its activity, once it has ended", () => {
+    const live = open("live");
+    expect(screen.queryByText(/^the end of/)).toBeNull();
+    live.unmount();
+    open("ended");
+    expect(
+      screen.getByText("the end of Give actionable feedback"),
+    ).toBeTruthy();
   });
 
   it("links to its sections, by the addresses the old tabs lead to", () => {

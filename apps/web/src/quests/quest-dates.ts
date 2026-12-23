@@ -1,3 +1,5 @@
+import type { QuestDates } from "@intuition-box/core/dao/activity";
+
 interface DayStyle {
   /** "UTC" when the dates are timestamps: they are read as UTC days (ADR 0010). */
   timeZone?: "UTC";
@@ -35,4 +37,17 @@ export function formatDays(
         : formatDay(start, style),
     last: formatDay(end, style),
   };
+}
+
+/** The same in a sentence, "Dec 19 to Dec 26, 2026", or the one day known. */
+export function daysInWords(
+  { start, end }: QuestDates,
+  style: DayStyle = {},
+): string {
+  if (start && end) {
+    const { first, last } = formatDays(start, end, style);
+    return `${first} to ${last}`;
+  }
+  const only = start ?? end;
+  return only ? formatDay(only, style) : "";
 }

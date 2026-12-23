@@ -1,4 +1,7 @@
-import { wholePercents } from "@intuition-box/core/quests/score-standings";
+import {
+  wholePercents,
+  winnersOf,
+} from "@intuition-box/core/quests/score-standings";
 import { Skeleton } from "@waveso/ui/skeleton";
 
 import { ViewNote } from "@/components/view";
@@ -33,7 +36,7 @@ export function QuestResults({
   isFinal,
 }: QuestResultsProps) {
   const outcome = useQuestOutcome({ questId, end });
-  const winners = outcome.standings.filter((s) => s.split > 0);
+  const winners = winnersOf(outcome.standings);
   const percents = wholePercents(winners.map((w) => w.split));
 
   if (outcome.isLoading)

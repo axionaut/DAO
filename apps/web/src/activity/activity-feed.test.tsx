@@ -54,6 +54,14 @@ vi.mock("@/lib/constants", async (original) => ({
   QUEST_ADMINS: [ADMIN.toLowerCase()],
 }));
 
+/** What is known of a quest's vote at its close. */
+const close = vi.hoisted(() => ({
+  now: { closed: null, isLoading: false } as object,
+}));
+vi.mock("@/quests/use-quest-outcome", () => ({
+  useQuestAtClose: () => close.now,
+}));
+
 /** What the indexer sends to each subscription. */
 const rows = vi.hoisted(() => ({
   // typing the empty arrays: each test fills them with indexer-shaped rows
@@ -572,6 +580,178 @@ describe("when a line was", () => {
     await firstLine(2);
     expect(screen.getByText("just now")).toBeTruthy();
     expect(screen.queryByText("Today")).toBeNull();
+  });
+});
+
+/** A stake on a date of a quest, by the admin unless told: December 6 to 13, 2026. */
+const DATES = { starts_on: "1796515200", ends_on: "1797206399" };
+const dateStake = (
+  quest: string,
+  predicate: keyof typeof DATES,
+  over: Parameters<typeof stake>[1] = {},
+) => ({
+  ...stake(claim("quest", quest), { by: account(ADMIN), ...over }),
+  term: {
+    type: "Triple",
+    triple: {
+      term_id: `date:${quest}:${predicate}`,
+      subject: { term_id: `atom:${quest}`, label: quest, data: null },
+      predicate: { label: predicate },
+      object: {
+        term_id: `time:${predicate}`,
+        label: "json object",
+        data: DATES[predicate],
+      },
+    },
+  },
+});
+const bothDates = (quest: string, over: Parameters<typeof stake>[1] = {}) => [
+  dateStake(quest, "starts_on", over),
+  dateStake(quest, "ends_on", over),
+];
+
+describe("who scheduled a quest (ADR 0172)", () => {
+  it("says who, and for which days, once for the two dates and with no amount", async () => {
+    rows.signals = bothDates("Ship a video", { tx: "0xdates" });
+    const page = renderFeed({ title: "Activity" });
+    expect(await firstLine(1)).toEqual([
+      "0x868f…Daf0 scheduled the quest Ship a video for Dec 6 to Dec 13, 2026",
+    ]);
+    expect(page.container.textContent).not.toContain("tTRUST");
+    page.unmount();
+
+    renderFeed({ title: "Activity", questId: "atom:Ship a video" });
+    expect(await firstLine(1)).toEqual([
+      "0x868f…Daf0 scheduled this quest for Dec 6 to Dec 13, 2026",
+    ]);
+  });
+
+  it("opens onto the days of each when one transaction schedules several", async () => {
+    rows.signals = [
+      ...bothDates("Ship a video", { tx: "0xdates" }),
+      ...bothDates("Write a guide", { tx: "0xdates" }),
+    ];
+    renderFeed({ title: "Activity" });
+    expect(await firstLine(1)).toEqual(["0x868f…Daf0 scheduled 2 quests"]);
+    fireEvent.click(screen.getByRole("button", { name: "2 quests" }));
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .slice(1)
+        .map((li) => li.textContent),
+    ).toEqual([
+      "Ship a video, Dec 6 to Dec 13, 2026",
+      "Write a guide, Dec 6 to Dec 13, 2026",
+    ]);
+  });
+
+  it("says which dates an admin took back, from one quest or several", async () => {
+    rows.signals = [
+      ...bothDates("Ship a video", { tx: "0xone", withdraws: true }),
+      ...bothDates("Write a guide", { tx: "0xtwo", withdraws: true }),
+      ...bothDates("Fix a bug", { tx: "0xtwo", withdraws: true }),
+    ];
+    renderFeed({ title: "Activity" });
+    expect(await firstLine(2)).toEqual([
+      "0x868f…Daf0 withdrew the dates Dec 6 to Dec 13, 2026 from the quest Ship a video",
+      "0x868f…Daf0 withdrew the dates of 2 quests",
+    ]);
+  });
+
+  it("says no more than it knows when only one of the dates moved", async () => {
+    rows.signals = [
+      dateStake("Ship a video", "starts_on", { tx: "0xa" }),
+      dateStake("Ship a video", "ends_on", { tx: "0xb" }),
+      dateStake("Ship a video", "starts_on", { tx: "0xc", withdraws: true }),
+      dateStake("Ship a video", "ends_on", { tx: "0xd", withdraws: true }),
+    ];
+    renderFeed({ title: "Activity", questId: "atom:Ship a video" });
+    expect(await firstLine(4)).toEqual([
+      "0x868f…Daf0 scheduled this quest from Dec 6, 2026",
+      "0x868f…Daf0 scheduled this quest until Dec 13, 2026",
+      "0x868f…Daf0 withdrew the start Dec 6, 2026 from this quest",
+      "0x868f…Daf0 withdrew the end Dec 13, 2026 from this quest",
+    ]);
+  });
+});
+
+describe("who won a quest (ADR 0172)", () => {
+  const QUEST = {
+    id: "atom:Ship a video",
+    title: "Ship a video",
+    end: new Date("2026-12-13T23:59:59.999Z"),
+  };
+  /** The standings at the close, the first ones sharing the reward. */
+  const standings = (...winners: string[]) =>
+    [
+      ...winners.map((label) => ({ label, split: 0.3 })),
+      { label: "Last", split: 0 },
+    ].map((s) => ({ ...s, tripleId: s.label }));
+  const closedWith = (...winners: string[]) => {
+    close.now = {
+      closed: { standings: standings(...winners) },
+      isLoading: false,
+    };
+  };
+  const quest = claim("quest", QUEST.title);
+
+  it.each([
+    [["A film"], "won by A film"],
+    [["A film", "A clip"], "won by A film, then A clip"],
+    [["A film", "A clip", "A reel"], "won by A film, then A clip and A reel"],
+  ])("names %j in order", async (winners, words) => {
+    rows.signals = [];
+    closedWith(...winners);
+    renderFeed({ title: "Activity", questId: QUEST.id, ended: [QUEST] });
+    expect(await firstLine(1)).toEqual([`This quest ended, ${words}`]);
+  });
+
+  it("says when no member voted, and no more than the end when the vote can't be read", async () => {
+    rows.signals = [];
+    closedWith();
+    const none = renderFeed({ title: "Activity", ended: [QUEST] });
+    expect(await firstLine(1)).toEqual([
+      "The quest Ship a video ended with no winner",
+    ]);
+    none.unmount();
+
+    close.now = { closed: null, isLoading: false };
+    renderFeed({ title: "Activity", ended: [QUEST] });
+    expect(await firstLine(1)).toEqual(["The quest Ship a video ended"]);
+  });
+
+  it("puts the end among the lines by its date, and leads to the results", async () => {
+    closedWith("A film");
+    rows.signals = [
+      stake(quest, { at: "2026-12-14T09:00:00Z", withdraws: true }),
+      stake(quest, { at: "2026-12-13T09:00:00Z" }),
+    ];
+    renderFeed({ title: "Activity", ended: [QUEST], preview: 10 });
+    expect(await firstLine(3)).toEqual([
+      "wieedze.eth withdrew a stake FOR the quest Ship a video",
+      "The quest Ship a video ended, won by A film",
+      "wieedze.eth staked FOR the quest Ship a video",
+    ]);
+    expect(
+      screen
+        .getByRole("link", { name: /see the results$/ })
+        .getAttribute("href"),
+    ).toBe("/quests/atom:Ship a video#results");
+  });
+
+  it("leaves out an end older than the last line shown, when there are more", async () => {
+    closedWith("A film");
+    rows.signals = [
+      stake(quest, { at: "2026-12-20T09:00:00Z" }),
+      stake(quest, { at: "2026-12-19T09:00:00Z" }),
+    ];
+    const cut = renderFeed({ title: "Activity", ended: [QUEST], limit: 2 });
+    await firstLine(2);
+    cut.unmount();
+    renderFeed({ title: "Activity", ended: [QUEST], limit: 3 });
+    expect((await firstLine(3)).at(-1)).toMatch(
+      /^The quest Ship a video ended/,
+    );
   });
 });
 

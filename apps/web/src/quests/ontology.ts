@@ -22,6 +22,8 @@ import { hashDataToIPFS, type PinnableThing } from "@/intuition/ipfs-utils";
 import { useMultivault } from "@/intuition/multivault";
 import { QUEST_ADMINS } from "@/lib/constants";
 
+import { isAdmin } from "./admins";
+
 /**
  * Intuition.box Quest ontology (see spec/plan/quest-ontology.md):
  *
@@ -36,9 +38,6 @@ import { QUEST_ADMINS } from "@/lib/constants";
  */
 
 // ------------------------------------------------------------------ reads
-
-const isAdmin = (address: string) =>
-  QUEST_ADMINS.includes(address.toLowerCase());
 
 if (QUEST_ADMINS.length === 0 && typeof window !== "undefined") {
   console.warn(

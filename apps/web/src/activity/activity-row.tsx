@@ -8,22 +8,34 @@ import type {
   HistoryItem,
 } from "@intuition-box/core/delegation/history-casts";
 import { INTUITION } from "@intuition-box/core/intuition/network";
+import { winnersOf } from "@intuition-box/core/quests/score-standings";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@waveso/ui/collapsible";
+import { Skeleton } from "@waveso/ui/skeleton";
 import { ChevronDown } from "lucide-react";
 
 import { accountName, shortAddress } from "@/components/account";
 import { fmtTrust } from "@/components/amount";
 import { PersonLink } from "@/components/person-link";
+import { StageIcon } from "@/components/stage-icon";
 import { claimHref } from "@/dao/claim-words";
-import { QUEST_ADMINS } from "@/lib/constants";
 import { timeAgo } from "@/lib/relative-time";
+import { isAdmin } from "@/quests/admins";
+import { daysInWords } from "@/quests/quest-dates";
+import { useQuestAtClose } from "@/quests/use-quest-outcome";
+import type { EndedQuest } from "@/quests/use-quests";
 
-import type { ActivityEvent, ActivityItem } from "./use-activity-feed";
+import {
+  isStake,
+  type ActivityEvent,
+  type ActivityItem,
+  type DatesEvent,
+  type StakeEvent,
+} from "./use-activity-feed";
 
 /** Where a line is read, which decides how it says things. */
 export interface ActivityPlace {
@@ -40,8 +52,13 @@ export interface ActivityPlace {
   now?: number;
 }
 
+/** What a line tells: what someone did, in one transaction, or that a quest ended. */
+export type ActivityLine =
+  | HistoryItem<ActivityEvent>
+  | { kind: "end"; quest: EndedQuest };
+
 export interface ActivityRowProps {
-  item: HistoryItem<ActivityEvent>;
+  item: ActivityLine;
   place: ActivityPlace;
   /** It just came in. */
   isFresh: boolean;
@@ -50,21 +67,32 @@ export interface ActivityRowProps {
 /**
  * One line of the activity, as in Linear: who, what they did and when. What
  * someone did to several items at once is one line, and so is what a delegate
- * cast for others; both open onto the detail.
+ * cast for others; both open onto the detail. The end of a quest is the one
+ * line that is nobody's action.
  */
 export function ActivityRow({ item, place, isFresh }: ActivityRowProps) {
+  if (item.kind === "end") return <EndRow quest={item.quest} place={place} />;
   if (item.kind === "cast")
     return <CastRow cast={item} place={place} isFresh={isFresh} />;
-  const events = item.kind === "batch" ? item.events : [item.event];
+  const acts = item.kind === "batch" ? item.events : [item.event];
+  // what one line tells is of one kind throughout
+  const events = acts.filter(isStake);
+  if (events.length === 0)
+    return (
+      <DatesRow
+        events={acts.filter((act) => !isStake(act))}
+        place={place}
+        isFresh={isFresh}
+      />
+    );
   const [first] = events;
   const isMade = first.kind === "submitted";
   return (
     <Line
-      account={first.account.id}
-      place={place}
+      mark={<Face address={first.account.id} place={place} />}
       isFresh={isFresh}
       amount={item.kind === "batch" ? item.total : first.amount}
-      event={first}
+      when={<When event={first} now={place.now} />}
       detail={
         item.kind === "batch" &&
         events.map((event) => (
@@ -100,6 +128,131 @@ export function ActivityRow({ item, place, isFresh }: ActivityRowProps) {
   );
 }
 
+/** How the days of a quest are said, by which of them are known. */
+const DAYS = {
+  both: { given: "for", taken: "the dates" },
+  start: { given: "from", taken: "the start" },
+  end: { given: "until", taken: "the end" },
+};
+
+/** The dates an admin gave a quest, or several, which schedules them, or took back. */
+function DatesRow({
+  events,
+  place,
+  isFresh,
+}: Omit<ActivityRowProps, "item"> & { events: readonly DatesEvent[] }) {
+  const [first] = events;
+  const { start, end } = first.dates;
+  const words = DAYS[start && end ? "both" : start ? "start" : "end"];
+  // timestamps, read as UTC's days (ADR 0010)
+  const daysOf = (event: DatesEvent) =>
+    daysInWords(event.dates, { timeZone: "UTC" });
+  const several = events.length > 1 && <More>{events.length} quests</More>;
+  return (
+    <Line
+      mark={<Face address={first.account.id} place={place} />}
+      isFresh={isFresh}
+      when={<When event={first} now={place.now} />}
+      detail={
+        several &&
+        events.map((event) => (
+          <DetailLine key={event.id}>
+            <ItemName item={event.item} />, {daysOf(event)}
+          </DetailLine>
+        ))
+      }
+    >
+      <Who
+        address={first.account.id}
+        name={nameOf(first.account)}
+        place={place}
+      />{" "}
+      {first.kind === "scheduled" ? (
+        <>
+          scheduled{" "}
+          {several || (
+            <>
+              <About event={first} place={place} /> {words.given}{" "}
+              {daysOf(first)}
+            </>
+          )}
+        </>
+      ) : several ? (
+        <>withdrew the dates of {several}</>
+      ) : (
+        <>
+          withdrew {words.taken} {daysOf(first)} from{" "}
+          <About event={first} place={place} />
+        </>
+      )}
+    </Line>
+  );
+}
+
+/**
+ * A quest that ended, and who won it: the members' vote as it stood at the
+ * close (glossary, Members' vote). Where that can't be read, it says no more
+ * than that it ended.
+ */
+function EndRow({
+  quest: { id, title, end },
+  place,
+}: {
+  quest: EndedQuest;
+  place: ActivityPlace;
+}) {
+  const { closed, isLoading } = useQuestAtClose({ questId: id, end });
+  const [first, ...others] = winnersOf(closed?.standings ?? []).map(
+    ({ tripleId, label }) => (
+      <span key={tripleId} className="font-medium text-contrast">
+        {label}
+      </span>
+    ),
+  );
+  return (
+    <Line
+      mark={
+        <span className="grid size-5 place-items-center">
+          <StageIcon stage="ended" />
+        </span>
+      }
+      when={
+        <Link
+          to={`/quests/${id}#results`}
+          title={`${end.toLocaleString()}. See the results`}
+          className={WHEN}
+        >
+          <Moment at={end} now={place.now} />
+          <span className="sr-only">, see the results</span>
+        </Link>
+      }
+    >
+      {id === place.questId ? (
+        "This quest"
+      ) : (
+        <>
+          The quest <QuestName quest={{ id, label: title }} />
+        </>
+      )}{" "}
+      ended
+      {isLoading && (
+        <Skeleton className="ml-1.5 inline-block h-3.5 w-40 rounded-sm align-middle" />
+      )}
+      {closed &&
+        (first ? (
+          <>
+            , won by {first}
+            {others.length > 0 && ", then "}
+            {others[0]}
+            {others[1] && <> and {others[1]}</>}
+          </>
+        ) : (
+          " with no winner"
+        ))}
+    </Line>
+  );
+}
+
 /** Owners a cast names before it says how many more. */
 const OWNERS_SHOWN = 3;
 
@@ -109,18 +262,19 @@ function CastRow({
   place,
   isFresh,
 }: Omit<ActivityRowProps, "item"> & { cast: HistoryCast<ActivityEvent> }) {
-  const [first] = cast.votes;
+  // a delegate votes, and does nothing else for others
+  const votes = cast.votes.filter(isStake);
+  const [first] = votes;
   const quests = cast.quests.filter((quest) => quest.id !== place.questId);
   const named = cast.owners.slice(0, OWNERS_SHOWN);
   const others = cast.owners.length - named.length;
   return (
     <Line
-      account={cast.delegate}
-      place={place}
+      mark={<Face address={cast.delegate} place={place} />}
       isFresh={isFresh}
       amount={cast.total}
-      event={first}
-      detail={cast.votes.map((vote) => (
+      when={<When event={first} now={place.now} />}
+      detail={votes.map((vote) => (
         <DetailLine key={vote.id} amount={vote.amount}>
           <Name account={vote.account} /> <Sides event={vote} />{" "}
           <ItemName item={vote.item} />
@@ -161,28 +315,43 @@ function CastRow({
   );
 }
 
+/** The face of whoever did it, none when nobody could tell. */
+function Face({
+  address,
+  place,
+}: {
+  address: string | null;
+  place: ActivityPlace;
+}) {
+  return address ? (
+    <AccountAvatar
+      address={address}
+      size="xs"
+      member={place.isMember(address)}
+    />
+  ) : (
+    <span aria-hidden className="size-5 rounded-full bg-secondary" />
+  );
+}
+
 /**
- * The face of whoever did it, the sentence, then how much and when, in
- * columns of their own on a wide page and under the sentence on a narrow one.
+ * A face or an icon, the sentence, then how much and when, in columns of
+ * their own on a wide page and under the sentence on a narrow one.
  */
 function Line({
-  account,
-  place,
-  isFresh,
-  amount,
-  event,
+  mark,
+  isFresh = false,
+  amount = 0n,
+  when,
   detail,
   children,
 }: {
-  /** None when nobody could tell who it was. */
-  account: string | null;
-  place: ActivityPlace;
-  isFresh: boolean;
-  amount: bigint;
-  /** The newest it tells of, for its time and its transaction. */
-  event: ActivityEvent;
+  mark: ReactNode;
+  isFresh?: boolean;
+  amount?: bigint;
+  when: ReactNode;
   /** What its count opens onto, as `DetailLine`s. */
-  detail: ReactNode;
+  detail?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -192,15 +361,7 @@ function Line({
         isFresh ? "bg-primary/10" : ""
       }`}
     >
-      {account ? (
-        <AccountAvatar
-          address={account}
-          size="xs"
-          member={place.isMember(account)}
-        />
-      ) : (
-        <span aria-hidden className="size-5 rounded-full bg-secondary" />
-      )}
+      {mark}
       <p className="wrap-break-word">{children}</p>
       <div className="col-start-2 flex items-start whitespace-nowrap @xl:col-start-3 @xl:pl-3">
         <Amount of={amount} />
@@ -209,7 +370,7 @@ function Line({
             ·
           </span>
         )}
-        <When event={event} now={place.now} />
+        {when}
       </div>
       {detail && (
         <CollapsibleContent className="col-start-2 @xl:col-end-4">
@@ -223,10 +384,10 @@ function Line({
 }
 
 function DetailLine({
-  amount,
+  amount = 0n,
   children,
 }: {
-  amount: bigint;
+  amount?: bigint;
   children: ReactNode;
 }) {
   return (
@@ -291,14 +452,14 @@ const PLURAL: Record<ItemKind, string> = {
 };
 
 /** An admin's stake FOR a membership is what makes someone a member (glossary, Member). */
-const isApproval = ({ kind, item, side, account, amount }: ActivityEvent) =>
+const isApproval = ({ kind, item, side, account, amount }: StakeEvent) =>
   item.kind === "member" &&
   ((kind === "voted" && side === "for") ||
     (kind === "submitted" && amount > 0n)) &&
-  QUEST_ADMINS.includes(account.id.toLowerCase());
+  isAdmin(account.id);
 
 /** What was done, up to what it was done to: "proposed", "voted FOR", "withdrew stakes on". */
-function Verb({ events }: { events: readonly ActivityEvent[] }): ReactNode {
+function Verb({ events }: { events: readonly StakeEvent[] }): ReactNode {
   const [first] = events;
   const { kind, item } = first;
   const isVote = item.kind === "entry";
@@ -335,7 +496,7 @@ function Verb({ events }: { events: readonly ActivityEvent[] }): ReactNode {
 }
 
 /** The word FOR or AGAINST, in its color. */
-function Side({ of }: { of: ActivityEvent["side"] }) {
+function Side({ of }: { of: StakeEvent["side"] }) {
   return of === "against" ? (
     <span className="font-medium text-warning">AGAINST</span>
   ) : (
@@ -344,7 +505,7 @@ function Side({ of }: { of: ActivityEvent["side"] }) {
 }
 
 /** The side of a stake, or the two of one that moved. */
-function Sides({ event }: { event: ActivityEvent }) {
+function Sides({ event }: { event: StakeEvent }) {
   return event.kind === "flipped" ? (
     <>
       from <Side of={event.fromSide} /> to <Side of={event.side} />
@@ -473,6 +634,18 @@ const CLOCK = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
+/** When a line was, in its own column on a wide page. It leads somewhere, so its height is a finger's. */
+const WHEN =
+  "-my-1 rounded-sm py-1 underline-offset-4 hover:text-contrast hover:underline focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden @xl:w-24 @xl:text-right";
+
+function Moment({ at, now }: { at: Date; now?: number }) {
+  return (
+    <time dateTime={at.toISOString()}>
+      {now === undefined ? CLOCK.format(at) : timeAgo(at, now)}
+    </time>
+  );
+}
+
 /** When it was, which leads to the transaction. */
 function When({
   event: { at, txHash },
@@ -487,11 +660,9 @@ function When({
       target="_blank"
       rel="noreferrer"
       title={`${at.toLocaleString()}. See the transaction`}
-      className="-my-1 rounded-sm py-1 underline-offset-4 hover:text-contrast hover:underline focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden @xl:w-24 @xl:text-right"
+      className={WHEN}
     >
-      <time dateTime={at.toISOString()}>
-        {now === undefined ? CLOCK.format(at) : timeAgo(at, now)}
-      </time>
+      <Moment at={at} now={now} />
       <span className="sr-only">, see the transaction</span>
     </a>
   );

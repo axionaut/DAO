@@ -7,6 +7,7 @@ import {
   claimActivity,
   claimsWhere,
   daoActivity,
+  datesOf,
   ITEM_KINDS,
   itemKindOf,
   questActivity,
@@ -27,6 +28,9 @@ describe("itemKindOf", () => {
     ["is budget line of", "intuition.box", "budgetLine"],
     ["is member of", "intuition.box", "member"],
     ["is a member of", "Intuition Box", "member"],
+    // a quest's dates are about the quest; the indexer labels a time so
+    ["starts_on", "json object", "quest"],
+    ["ends_on", "json object", "quest"],
   ])("reads (item, %s, %s) as a %s", (predicate, object, kind) => {
     expect(itemKindOf(claim(predicate, object))).toBe(kind);
   });
@@ -43,6 +47,29 @@ describe("itemKindOf", () => {
 
   it("knows nothing of a claim the indexer has not resolved", () => {
     expect(itemKindOf({ predicate: null, object: null })).toBeUndefined();
+  });
+});
+
+describe("datesOf", () => {
+  const date = (predicate: string, data: string | null) =>
+    datesOf({ predicate: { label: predicate }, object: { data } });
+
+  it("reads which of a quest's dates a claim gives", () => {
+    expect(date("starts_on", "1796515200")).toEqual({
+      start: new Date("2026-12-06T00:00:00Z"),
+    });
+    expect(date("ends_on", "1797206399")).toEqual({
+      end: new Date("2026-12-13T23:59:59Z"),
+    });
+  });
+
+  it("reads none from a date pinned before ADR 0002, from nothing, or from another claim", () => {
+    expect(date("starts_on", "ipfs://bafkreidate")).toBeNull();
+    expect(date("starts_on", null)).toBeNull();
+    expect(date("best of", "1796515200")).toBeNull();
+    expect(
+      datesOf({ predicate: { label: "ends_on" }, object: null }),
+    ).toBeNull();
   });
 });
 
@@ -92,31 +119,57 @@ describe("what a feed asks for", () => {
 
   it("asks for the stakes the app counts, on MultiVault's default curve, in every feed", () => {
     const reads = [
-      questActivity(QUEST, { curveId: "1", withProposal: true }),
+      questActivity(QUEST, { curveId: "1", isWhole: true }),
       claimActivity("0xclaim", { curveId: "1" }),
       ...daoActivity(everything),
     ];
     for (const { stakes } of reads) expect(stakes).toMatchObject(counted);
   });
 
-  it("asks for a quest's entries, and for the claim that proposed it when told to", () => {
-    const entries = questActivity(QUEST, { curveId: "1", withProposal: false });
-    expect(entries.claims).toEqual({
+  it("asks for a quest's entries alone, or for the whole quest", () => {
+    const entries = {
       predicate: { label: { _eq: "best of" } },
       object_id: { _eq: QUEST },
+    };
+    expect(questActivity(QUEST, { curveId: "1", isWhole: false })).toEqual({
+      stakes: { ...counted, term: { triple: entries } },
+      claims: entries,
     });
-    expect(entries.stakes).toEqual({
-      ...counted,
-      term: { triple: entries.claims },
-    });
-    const whole = questActivity(QUEST, { curveId: "1", withProposal: true });
-    expect(whole.claims).toEqual({
+
+    const proposal = {
+      subject_id: { _eq: QUEST },
       predicate: { label: { _eq: "best of" } },
+      object: { label: { _eq: "Intuition.box Quest" } },
+    };
+    // who claimed a date says nothing: who holds it does
+    const dates = {
+      subject_id: { _eq: QUEST },
+      predicate: { label: { _in: ["starts_on", "ends_on"] } },
+    };
+    expect(questActivity(QUEST, { curveId: "1", isWhole: true })).toEqual({
+      stakes: {
+        ...counted,
+        term: { triple: { _or: [entries, proposal, dates] } },
+      },
+      claims: { _or: [entries, proposal] },
+    });
+  });
+
+  it("counts a quest's dates among the claims behind the quests", () => {
+    const isQuest = {
+      predicate: { label: { _eq: "best of" } },
+      object: { label: { _eq: "Intuition.box Quest" } },
+    };
+    expect(claimsWhere(["quest"])).toEqual({
       _or: [
-        { object_id: { _eq: QUEST } },
         {
-          subject_id: { _eq: QUEST },
-          object: { label: { _eq: "Intuition.box Quest" } },
+          _or: [
+            isQuest,
+            {
+              predicate: { label: { _in: ["starts_on", "ends_on"] } },
+              subject: { as_subject_triples: isQuest },
+            },
+          ],
         },
       ],
     });

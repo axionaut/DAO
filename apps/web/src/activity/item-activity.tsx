@@ -10,13 +10,14 @@ const PREVIEW = 10;
 
 export type ItemActivityProps = Pick<
   ActivityFeedProps,
-  "questId" | "claimId" | "account"
+  "questId" | "claimId" | "account" | "ended"
 >;
 
 /**
  * The activity that closes an item's page, read as one gets near it: a quest's
- * (`questId`), a value's or a budget line's (`claimId`), or someone's, what
- * they did (`account`) and what was done about their membership (`claimId`).
+ * (`questId`, and itself in `ended` once it has), a value's or a budget line's
+ * (`claimId`), or someone's, what they did (`account`) and what was done about
+ * their membership (`claimId`).
  */
 export function ItemActivity(item: ItemActivityProps) {
   return (

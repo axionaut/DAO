@@ -31,6 +31,7 @@ import {
   ipfsToGatewayUrl,
   isTermId,
   questSchedule,
+  UNNAMED_QUEST,
   useQuestAtom,
   type QuestIpfsData,
 } from "./use-quests";
@@ -70,6 +71,7 @@ function Quest({
   userAddress?: string;
 }) {
   const id = atom.term_id;
+  const title = atom.label || ipfs?.name || UNNAMED_QUEST;
   // the countdown opens the quest as it reaches 0
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const { stage, start, end, timeZone } = questSchedule(
@@ -140,7 +142,7 @@ function Quest({
   return (
     <ItemPage
       page={PAGE}
-      title={atom.label || ipfs?.name || "Unnamed quest"}
+      title={title}
       description={ipfs?.description}
       cover={ipfsToGatewayUrl(atom.image) || ipfsToGatewayUrl(ipfs?.image)}
       actions={
@@ -170,7 +172,10 @@ function Quest({
       {sections[stage].map((section) => (
         <ItemSection key={section.id} {...section} />
       ))}
-      <ItemActivity questId={id} />
+      <ItemActivity
+        questId={id}
+        ended={stage === "ended" && end ? [{ id, title, end }] : undefined}
+      />
     </ItemPage>
   );
 }
