@@ -429,7 +429,7 @@ const ACCOUNT_LITE = /* GraphQL */ `
  * `term.type` is "Triple" (FOR) or "CounterTriple" (AGAINST) and `term.triple`
  * resolves to the claim for both sides. `delta` is unsigned. Whether it is a
  * deposit or a withdrawal comes from `deposit_id` / `redemption_id`.
- * Pass the filter on the claim as `where: { term: { triple: … } }`.
+ * What a feed asks for is written in `dao/activity.ts`.
  */
 export const SUB_ACTIVITY_SIGNALS = /* GraphQL */ `
   subscription ActivitySignals($where: signals_bool_exp!, $limit: Int!) {
@@ -461,7 +461,10 @@ export const SUB_ACTIVITY_SIGNALS = /* GraphQL */ `
           subject {
             term_id
             label
-            image
+            data
+          }
+          predicate {
+            label
           }
           object {
             term_id
@@ -472,6 +475,14 @@ export const SUB_ACTIVITY_SIGNALS = /* GraphQL */ `
     }
   }
 `;
+/** The claim an event is on, with what says what it is about. */
+export type ActivityClaim = {
+  term_id: string;
+  /** an entry, a quest, a value; a membership's holds the account's address in `data` */
+  subject: { term_id: string; label: string; data: string | null } | null;
+  predicate: { label: string | null } | null;
+  object: { term_id: string; label: string } | null;
+};
 export type ActivitySignal = {
   id: string;
   created_at: string;
@@ -486,14 +497,7 @@ export type ActivitySignal = {
     receiver_id: string;
     receiver: { id: string; label: string; image: string | null } | null;
   } | null;
-  term: {
-    type: string;
-    triple: {
-      term_id: string;
-      subject: { term_id: string; label: string; image: string | null } | null;
-      object: { term_id: string; label: string } | null;
-    } | null;
-  } | null;
+  term: { type: string; triple: ActivityClaim | null } | null;
 };
 export type ActivitySignalsData = { signals: ActivitySignal[] };
 
@@ -510,7 +514,10 @@ export const SUB_ACTIVITY_TRIPLES = /* GraphQL */ `
       subject {
         term_id
         label
-        image
+        data
+      }
+      predicate {
+        label
       }
       object {
         term_id
@@ -519,13 +526,10 @@ export const SUB_ACTIVITY_TRIPLES = /* GraphQL */ `
     }
   }
 `;
-export type ActivityTriple = {
-  term_id: string;
+export type ActivityTriple = ActivityClaim & {
   created_at: string;
   transaction_hash: string;
   creator: { id: string; label: string; image: string | null } | null;
-  subject: { term_id: string; label: string; image: string | null } | null;
-  object: { term_id: string; label: string } | null;
 };
 export type ActivityTriplesData = { triples: ActivityTriple[] };
 export type ActivityVars = { where: Record<string, unknown>; limit: number };

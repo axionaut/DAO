@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { DaoClaimKind } from "@intuition-box/core/dao/claims";
 import type { GetTriplesWithPositionsData } from "@intuition-box/core/intuition/queries";
 
+import { ItemActivity } from "@/activity/item-activity";
 import {
   ItemPage,
   ItemPageSkeleton,
@@ -32,7 +33,7 @@ export interface ClaimPageProps {
   userAddress?: string;
 }
 
-/** One value or budget line on its own page: what it means, where it stands, and the staking on it alone. */
+/** One value or budget line on its own page: what it means, where it stands, the staking on it alone, and its activity. */
 export function ClaimPage({
   kind,
   item,
@@ -88,6 +89,7 @@ export function ClaimPage({
         compare={words.compare}
         userAddress={userAddress}
       />
+      <ItemActivity claimId={item.claimId} />
     </ItemPage>
   );
 }

@@ -250,8 +250,10 @@ ADR 0153).
 - **A person is on the same layout** (ADR 0143), with the question first on a nomination and last on a
   member. The names on it lead to other people's pages.
 - **The browser's tab names the item.**
-- **Not yet.** The activity of a value, a budget line and a membership. The scheduling in the page
-  itself, so that it leaves the menu.
+- **Every item has its activity** (ADR 0170), and `/activity` holds the whole DAO's by day, or one
+  type's. One transaction is one line, and an admin's stake on a membership reads "approved".
+- **Not yet.** The scheduling in the page itself, so that it leaves the menu. Who scheduled a quest and
+  who won it, in its activity.
 
 ## The command menu
 

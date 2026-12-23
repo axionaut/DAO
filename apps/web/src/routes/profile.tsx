@@ -202,14 +202,7 @@ export default function Profile() {
               </section>
             </ProfilePanel>
             <ProfilePanel tab="history">
-              <section className="rounded-lg border border-edge bg-surface p-5 md:p-6">
-                <ActivityFeed
-                  title="History"
-                  account={address}
-                  compact
-                  limit={50}
-                />
-              </section>
+              <ActivityFeed title="History" account={address} />
             </ProfilePanel>
           </ProfileTabs>
         </div>

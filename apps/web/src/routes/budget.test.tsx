@@ -25,6 +25,15 @@ vi.mock("@/dao/dao-claims", () => ({ useDaoClaims: () => claims() }));
 vi.mock("@/members/use-account-names", () => ({
   useAccountNames: () => ({ nameOf: () => "zet.box" }),
 }));
+// what it is asked for: the feed reads the indexer, and is tested where it lives
+vi.mock("@/activity/activity-feed", () => ({
+  ActivityFeed: ({ title, claimId }: { title: string; claimId: string }) => (
+    <section>
+      <h2>{title}</h2>
+      <p>What happened on {claimId}</p>
+    </section>
+  ),
+}));
 // the staking reaches the wallet and the indexer; it is not under test here
 vi.mock("@/voting/stake-distribution", () => ({
   StakeDistribution: ({
@@ -205,6 +214,7 @@ describe("Budget", () => {
     const panel = screen.getByRole("complementary", { name: "Properties" });
     expect(panel.textContent).toContain("$7,500 a month, 75%");
     expect(screen.getByText("Staking on Builders’ missions")).toBeTruthy();
+    expect(screen.getByText("What happened on 0xbc")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /See every line/ }).getAttribute("href"),
     ).toBe("/budget#view");

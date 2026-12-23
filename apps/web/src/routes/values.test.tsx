@@ -27,6 +27,15 @@ vi.mock("@/dao/dao-claims", () => ({
 vi.mock("@/members/use-account-names", () => ({
   useAccountNames: () => ({ nameOf: () => "zet.box" }),
 }));
+// what it is asked for: the feed reads the indexer, and is tested where it lives
+vi.mock("@/activity/activity-feed", () => ({
+  ActivityFeed: ({ title, claimId }: { title: string; claimId: string }) => (
+    <section>
+      <h2>{title}</h2>
+      <p>What happened on {claimId}</p>
+    </section>
+  ),
+}));
 // what it is given: the staking reaches the wallet, and is tested where it lives
 vi.mock("@/voting/stake-distribution", () => ({
   StakeDistribution: ({
@@ -213,6 +222,8 @@ describe("One value", () => {
       within(panel).getByRole("link", { name: "zet.box" }).getAttribute("href"),
     ).toBe("/members/0x00000000000000000000000000000000000000bB");
     expect(screen.getByText("Staking on Ship small")).toBeTruthy();
+    // its own claim's, not every value's
+    expect(screen.getByText("What happened on 0xbc")).toBeTruthy();
   });
 
   it("says so when no value has this address", async () => {

@@ -7,6 +7,8 @@ export interface PersonLinkProps {
   /** Their name on Intuition, or their short address. */
   name: string;
   isMember?: boolean;
+  /** False where their face is already beside it, or their name is in a sentence. */
+  hasFace?: boolean;
 }
 
 /** Someone by their face and name, which lead to their page. */
@@ -14,7 +16,18 @@ export function PersonLink({
   address,
   name,
   isMember = false,
+  hasFace = true,
 }: PersonLinkProps) {
+  if (!hasFace)
+    return (
+      <Link
+        to={`/members/${address}`}
+        title={address}
+        className="rounded-sm font-medium text-contrast underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
+      >
+        {name}
+      </Link>
+    );
   return (
     <Link
       to={`/members/${address}`}

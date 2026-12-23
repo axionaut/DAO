@@ -201,6 +201,11 @@ filters and order are kept in the page's address, so a link shares it
 (spec/brainstorm/dao-and-content-types.md).
 _Avoid_: table, grid, feed.
 
+**Activity**: what people did to the things members decide, read from the graph, newest first. A line
+is one action, of a person or of a delegate for the owners it carries. The visitor's own is their
+**History**, a tab of their profile (ADR 0170).
+_Avoid_: log, timeline.
+
 **Command menu**: the dialog ⌘K (Ctrl K) or Search opens, to go to a page, create something in the
 composer or find a quest.
 _Avoid_: search bar, spotlight.

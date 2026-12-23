@@ -9,7 +9,8 @@ import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 import type { Address } from "viem";
 
-import { ActivityFeed } from "@/activity/activity-feed";
+import { ACTIVITY_SECTION } from "@/activity/activity-section";
+import { ItemActivity } from "@/activity/item-activity";
 import { updateDraft } from "@/components/composer-draft";
 import { CopyId } from "@/components/copy-id";
 import {
@@ -24,7 +25,6 @@ import {
   SupportProperty,
 } from "@/components/item-properties";
 import { useComposerHref } from "@/components/use-composer-href";
-import { WhenNear } from "@/components/when-near";
 import { useQuestMembers } from "@/quests/standings";
 import { StakeOnOne } from "@/voting/stake-on-one";
 
@@ -40,7 +40,6 @@ export interface PersonPageProps {
 }
 
 const REPUTATION = { id: "what-others-say", title: "What others say" };
-const ACTIVITY = { id: "activity", title: "Activity" };
 const MEMBERSHIP = { id: "membership", title: "Membership" };
 
 /**
@@ -72,19 +71,12 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
       />
     </ItemSection>
   );
-  // its heading says whether it is live, so it is the feed's own
   const activity = (
-    <div key={ACTIVITY.id} id={ACTIVITY.id} className="scroll-mt-6">
-      <WhenNear fallback={<Skeleton className="h-72 rounded-lg" />}>
-        <ActivityFeed
-          account={address}
-          isOwn={false}
-          title={ACTIVITY.title}
-          compact
-          preview={10}
-        />
-      </WhenNear>
-    </div>
+    <ItemActivity
+      key={ACTIVITY_SECTION.id}
+      account={address}
+      claimId={claim?.term_id}
+    />
   );
   const membership = !isUnknown && (
     <div key={MEMBERSHIP.id} id={MEMBERSHIP.id} className="scroll-mt-6">
@@ -145,10 +137,10 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
       }
       sections={
         isUnknown
-          ? [REPUTATION, ACTIVITY]
+          ? [REPUTATION, ACTIVITY_SECTION]
           : isNominated
-            ? [MEMBERSHIP, REPUTATION, ACTIVITY]
-            : [REPUTATION, ACTIVITY, MEMBERSHIP]
+            ? [MEMBERSHIP, REPUTATION, ACTIVITY_SECTION]
+            : [REPUTATION, ACTIVITY_SECTION, MEMBERSHIP]
       }
     >
       {isNominated

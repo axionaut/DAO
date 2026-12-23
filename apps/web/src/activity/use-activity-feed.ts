@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  claimActivity,
+  daoActivity,
+  ITEM_KINDS,
+  itemKindOf,
+  questActivity,
+  type ActivityRead,
+  type ItemClaim,
+  type ItemKind,
+} from "@intuition-box/core/dao/activity";
+import {
   isDelegated,
   signalAccount,
 } from "@intuition-box/core/delegation/delegated-votes";
-import { historySignalFilter } from "@intuition-box/core/delegation/redeemed-votes";
 import {
   gqlRequest,
   gqlSubscribe,
@@ -12,25 +21,38 @@ import {
 import {
   SUB_ACTIVITY_SIGNALS,
   SUB_ACTIVITY_TRIPLES,
+  type ActivityClaim,
   type ActivitySignal,
   type ActivitySignalsData,
   type ActivityTriple,
   type ActivityTriplesData,
   type ActivityVars,
 } from "@intuition-box/core/intuition/queries";
-import {
-  BEST_OF,
-  QUEST_COLLECTION,
-} from "@intuition-box/core/quests/constants";
 import { getAddress, isAddress } from "viem";
 
+import { useCurveId } from "@/intuition/multivault";
+
+import { useItemClaims } from "./use-item-claims";
 import { useRedeemedTxs } from "./use-redeemed-txs";
 
 export type ActivityKind = "submitted" | "voted" | "withdrew" | "flipped";
 
+/** What an event is about. */
+export interface ActivityItem {
+  kind: ItemKind;
+  /** its atom's term ID, in its page's address, except a person's */
+  id: string;
+  label: string;
+  /** the account a membership is about */
+  address: string | null;
+}
+
 export interface ActivityEvent {
   id: string;
   kind: ActivityKind;
+  /** the claim it is on */
+  claimId: string;
+  item: ActivityItem;
   /** FOR / AGAINST for votes and withdrawals; the new side for a flip */
   side?: "for" | "against";
   /** flips only: the side that was withdrawn */
@@ -42,8 +64,8 @@ export interface ActivityEvent {
   account: { id: string; label: string; image: string | null };
   /** a deposit a delegate cast from the owner's voting account (ADR 0020): `account` is the owner */
   delegated: boolean;
-  submission: { id: string; label: string; image: string | null };
-  quest: { id: string; label: string };
+  /** the quest an entry is for; null for everything else */
+  quest: { id: string; label: string } | null;
   /** assets moved, in wei (initial stake for a submission) */
   amount: bigint;
 }
@@ -51,42 +73,8 @@ export interface ActivityEvent {
 export type FeedStatus = "connecting" | "live" | "polling" | "error";
 
 const POLL_MS = 10_000;
-
-/**
- * Claim filter: one quest's entries, with the claim that proposed the quest
- * when asked; or, app-wide, every entry to any quest plus the quest proposals
- * themselves.
- */
-const submissionFilter = (questId?: string, withProposal = false) =>
-  questId
-    ? {
-        predicate: { label: { _eq: BEST_OF } },
-        ...(withProposal
-          ? {
-              _or: [
-                { object_id: { _eq: questId } },
-                {
-                  subject_id: { _eq: questId },
-                  object: { label: { _eq: QUEST_COLLECTION } },
-                },
-              ],
-            }
-          : { object_id: { _eq: questId } }),
-      }
-    : {
-        predicate: { label: { _eq: BEST_OF } },
-        _or: [
-          { object: { label: { _eq: QUEST_COLLECTION } } },
-          {
-            object: {
-              as_subject_triples: {
-                predicate: { label: { _eq: BEST_OF } },
-                object: { label: { _eq: QUEST_COLLECTION } },
-              },
-            },
-          },
-        ],
-      };
+/** How long what just came in stands out. */
+const FRESH_MS = 6000;
 
 const asQuery = (doc: string) => doc.replace(/^\s*subscription/, "query");
 
@@ -97,6 +85,31 @@ const accountOf = (a: ActivitySignal["account"]) =>
     image: null,
   };
 
+/** What a claim is about, among the kinds a feed shows; null for any other claim. */
+function subjectOf(
+  claim: ActivityClaim | null | undefined,
+  kinds: readonly ItemKind[],
+): Pick<ActivityEvent, "claimId" | "item" | "quest"> | null {
+  if (!claim?.subject || !claim.object) return null;
+  const kind = itemKindOf(claim);
+  if (!kind || !kinds.includes(kind)) return null;
+  const { term_id: id, label, data } = claim.subject;
+  return {
+    claimId: claim.term_id,
+    item: {
+      kind,
+      id,
+      label,
+      address:
+        kind === "member" && data && isAddress(data) ? getAddress(data) : null,
+    },
+    quest:
+      kind === "entry"
+        ? { id: claim.object.term_id, label: claim.object.label }
+        : null,
+  };
+}
+
 /**
  * Merge both feeds into one timeline. A submission's creation also emits a
  * deposit signal (the proposer's initial stake) in the same transaction: fold
@@ -105,6 +118,7 @@ const accountOf = (a: ActivitySignal["account"]) =>
 function merge(
   signals: ActivitySignal[],
   triples: ActivityTriple[],
+  kinds: readonly ItemKind[],
   limit: number,
 ): ActivityEvent[] {
   const created = new Map(
@@ -114,10 +128,10 @@ function merge(
   const events: ActivityEvent[] = [];
 
   for (const s of signals) {
-    const triple = s.term?.triple;
-    if (!triple?.subject || !triple.object) continue;
+    const subject = subjectOf(s.term?.triple, kinds);
+    if (!subject) continue;
     const side = s.term?.type === "CounterTriple" ? "against" : "for";
-    const key = `${s.transaction_hash}:${triple.term_id}`;
+    const key = `${s.transaction_hash}:${subject.claimId}`;
     if (s.deposit_id && side === "for" && created.has(key)) {
       initialStake.set(key, (initialStake.get(key) ?? 0n) + BigInt(s.delta));
       continue;
@@ -129,19 +143,16 @@ function merge(
       at: new Date(s.created_at),
       txHash: s.transaction_hash,
       account: accountOf(signalAccount(s)),
-      delegated: isDelegated(s),
-      submission: {
-        id: triple.subject.term_id,
-        label: triple.subject.label,
-        image: triple.subject.image,
-      },
-      quest: { id: triple.object.term_id, label: triple.object.label },
+      // a delegation covers quests' entries only: elsewhere, whoever paid, the stake is its receiver's
+      delegated: subject.item.kind === "entry" && isDelegated(s),
+      ...subject,
       amount: BigInt(s.delta),
     });
   }
 
   for (const t of triples) {
-    if (!t.subject || !t.object) continue;
+    const subject = subjectOf(t, kinds);
+    if (!subject) continue;
     events.push({
       id: `submitted:${t.term_id}`,
       kind: "submitted",
@@ -149,12 +160,7 @@ function merge(
       txHash: t.transaction_hash,
       account: accountOf(t.creator),
       delegated: false,
-      submission: {
-        id: t.subject.term_id,
-        label: t.subject.label,
-        image: t.subject.image,
-      },
-      quest: { id: t.object.term_id, label: t.object.label },
+      ...subject,
       amount: initialStake.get(`${t.transaction_hash}:${t.term_id}`) ?? 0n,
     });
   }
@@ -169,8 +175,8 @@ const FLIP_WINDOW_MS = 10 * 60 * 1000;
 
 /**
  * A flip is sent as two transactions: withdraw side A, then vote side B on the
- * same submission. Show the pair as one "flipped" event. Input/output are
- * newest first.
+ * same claim. Show the pair as one "flipped" event. Input/output are newest
+ * first.
  */
 function groupFlips(events: ActivityEvent[]): ActivityEvent[] {
   const used = new Set<string>();
@@ -190,8 +196,7 @@ function groupFlips(events: ActivityEvent[]): ActivityEvent[] {
           !used.has(e.id) &&
           e.kind === "withdrew" &&
           e.account.id.toLowerCase() === vote.account.id.toLowerCase() &&
-          e.submission.id === vote.submission.id &&
-          e.quest.id === vote.quest.id &&
+          e.claimId === vote.claimId &&
           e.side !== vote.side &&
           vote.at.getTime() - e.at.getTime() >= 0 &&
           vote.at.getTime() - e.at.getTime() <= FLIP_WINDOW_MS,
@@ -212,38 +217,55 @@ function groupFlips(events: ActivityEvent[]): ActivityEvent[] {
   return out;
 }
 
+/** One row once: two reads of a feed may answer with the same one. */
+const once = <T>(rows: readonly T[], idOf: (row: T) => string): T[] => [
+  ...new Map(rows.map((row) => [idOf(row), row])).values(),
+];
+
+export interface ActivityFeedOptions {
+  /** one quest: its entries and their votes */
+  questId?: string;
+  /** with a quest: the claim that proposed it and the stakes on it, besides its entries */
+  withProposal?: boolean;
+  /** one claim, a value's, a budget line's or a membership's: its own, or besides the `account`'s */
+  claimId?: string;
+  /** a wallet address: only what it did (spec/plan/profile.md "Decided" 7) */
+  account?: string;
+  /** only these kinds of items, a list that stays the same from render to render */
+  kinds?: readonly ItemKind[];
+  limit?: number;
+}
+
 /**
- * Live activity for one quest (`questId`) or all
- * quests: submissions, votes and withdrawals, newest first. `account` keeps
- * one wallet's own: its votes (the deposits a delegate cast for it included,
- * read as its own, ADR 0020), the votes it cast for others as a delegate
- * (ADR 0023) and its submissions.
- * Uses GraphQL subscriptions over websocket (Hasura live queries re-send the
- * result on every change); falls back to polling if the socket fails.
+ * Live activity, newest first: what was proposed, submitted or nominated,
+ * and the stakes placed, moved and withdrawn. It is the whole DAO's, or one
+ * quest's (`questId`), one claim's (`claimId`), one wallet's (`account`). A
+ * wallet's holds the deposits a delegate cast for it, read as its own (ADR
+ * 0020), and the votes it cast for others as a delegate (ADR 0023). A wallet
+ * and a claim together are what someone did, and what was done about them.
+ * A plain request brings the first rows, then GraphQL subscriptions over
+ * websocket keep them current (Hasura live queries re-send the result on every
+ * change); falls back to polling if the socket fails.
  * `freshIds` = events that arrived after the first load (for highlighting).
  */
 export function useActivityFeed({
   questId,
   withProposal = false,
+  claimId,
   account,
+  kinds = ITEM_KINDS,
   limit = 50,
-}: {
-  questId?: string;
-  /** with a quest: the claim that proposed it and the stakes on it, besides its entries */
-  withProposal?: boolean;
-  /** a wallet address: only its activity (spec/plan/profile.md "Decided" 7) */
-  account?: string;
-  limit?: number;
-}) {
-  const [signals, setSignals] = useState<ActivitySignal[] | null>(null);
-  const [triples, setTriples] = useState<ActivityTriple[] | null>(null);
+}: ActivityFeedOptions) {
+  /** The last full answer, and the kinds it was for. */
+  const [rows, setRows] = useState<{
+    kinds: readonly ItemKind[];
+    signals: ActivitySignal[];
+    triples: ActivityTriple[];
+  } | null>(null);
   const [status, setStatus] = useState<FeedStatus>("connecting");
   const [error, setError] = useState<unknown>(null);
 
-  const claim = useMemo(
-    () => submissionFilter(questId, withProposal),
-    [questId, withProposal],
-  );
+  const curveId = useCurveId();
   // the indexer's account ids are checksummed
   const who = useMemo(
     () => (account && isAddress(account) ? getAddress(account) : null),
@@ -252,70 +274,145 @@ export function useActivityFeed({
   // the History waits for the transactions the wallet redeemed, so their votes come with the first load
   const redeemed = useRedeemedTxs(who);
 
-  // another quest, wallet or page size starts the feed again: the rows clear at once,
+  // one quest and one claim are asked for by their IDs, everything else by its claims'
+  const isWide = !questId && (!claimId || !!who);
+  const known = useItemClaims(isWide);
+  // a claim made since that read is in the feed before it is in its list
+  const made = (isWide ? (rows?.triples ?? []) : []).flatMap(
+    (t): ItemClaim[] => {
+      const kind = itemKindOf(t);
+      return kind ? [{ kind, id: t.term_id }] : [];
+    },
+  );
+  const wide = once([...known.claims, ...made], (claim) => claim.id).filter(
+    (claim) => kinds.includes(claim.kind),
+  );
+  const wideKey = wide
+    .map((claim) => claim.id)
+    .sort()
+    .join(",");
+  // the list is rebuilt each render; its content is the key
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const claims = useMemo(() => wide, [wideKey]);
+
+  const isSettled = redeemed.settled && (!isWide || known.settled);
+  const reads = useMemo((): ActivityRead[] | null => {
+    if (!isSettled) return null;
+    if (questId) return [questActivity(questId, { curveId, withProposal })];
+    return [
+      ...(isWide
+        ? daoActivity({
+            curveId,
+            kinds,
+            claims,
+            wallet: who,
+            redeemedTxs: redeemed.hashes,
+          })
+        : []),
+      ...(claimId ? [claimActivity(claimId, { curveId })] : []),
+    ];
+  }, [
+    isSettled,
+    isWide,
+    questId,
+    withProposal,
+    claimId,
+    kinds,
+    curveId,
+    who,
+    claims,
+    redeemed.hashes,
+  ]);
+
+  // another quest, claim, wallet or page size starts the feed again: the rows clear at once,
   // so another wallet's rows never show while this one's hashes load
   const [feedFor, setFeedFor] = useState({
-    claim,
+    questId,
+    claimId,
     who,
     limit,
     settled: redeemed.settled,
     hashes: redeemed.hashes,
   });
   if (
-    feedFor.claim !== claim ||
+    feedFor.questId !== questId ||
+    feedFor.claimId !== claimId ||
     feedFor.who !== who ||
     feedFor.limit !== limit ||
     feedFor.settled !== redeemed.settled ||
     feedFor.hashes !== redeemed.hashes
   ) {
     setFeedFor({
-      claim,
+      questId,
+      claimId,
       who,
       limit,
       settled: redeemed.settled,
       hashes: redeemed.hashes,
     });
-    setSignals(null);
-    setTriples(null);
+    setRows(null);
     setStatus("connecting");
   }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!redeemed.settled) return;
-    // Over-fetch each source a little: the merge folds and re-slices.
-    const sigVars: ActivityVars = {
-      // a delegated deposit's signal belongs to the voting account; its receiver is the wallet (ADR 0020)
-      where: {
-        term: { triple: claim },
-        ...(who ? historySignalFilter(who, redeemed.hashes) : {}),
-      },
-      limit: limit * 2,
+    if (!reads) return;
+    const asked = reads.map((read) => ({
+      // Over-fetch each source a little: the merge folds and re-slices.
+      sigVars: { where: read.stakes, limit: limit * 2 },
+      triVars: { where: read.claims, limit },
+    }));
+    // shown once every read has answered: until then, what was there stays
+    const answers: Array<Partial<ActivitySignalsData & ActivityTriplesData>> =
+      reads.map(() => ({}));
+    const show = () => {
+      if (answers.some((a) => !a.signals || !a.triples)) return;
+      setRows({
+        kinds,
+        signals: once(
+          answers.flatMap((a) => a.signals ?? []),
+          (s) => s.id,
+        ),
+        triples: once(
+          answers.flatMap((a) => a.triples ?? []),
+          (t) => t.term_id,
+        ),
+      });
     };
-    const triVars: ActivityVars = {
-      where: who ? { ...claim, creator_id: { _eq: who } } : claim,
-      limit,
+    const answer = (i: number, part: (typeof answers)[number]) => {
+      answers[i] = { ...answers[i], ...part };
+      show();
     };
 
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let disposed = false;
     const unsubs: Array<() => void> = [];
 
+    const ask = () =>
+      Promise.all(
+        asked.map(async ({ sigVars, triVars }) => {
+          const [{ signals }, { triples }] = await Promise.all([
+            gqlRequest<ActivitySignalsData, ActivityVars>(
+              asQuery(SUB_ACTIVITY_SIGNALS),
+              sigVars,
+            ),
+            gqlRequest<ActivityTriplesData, ActivityVars>(
+              asQuery(SUB_ACTIVITY_TRIPLES),
+              triVars,
+            ),
+          ]);
+          return { signals, triples };
+        }),
+      );
+
     const poll = async () => {
       try {
-        const [s, t] = await Promise.all([
-          gqlRequest<ActivitySignalsData, ActivityVars>(
-            asQuery(SUB_ACTIVITY_SIGNALS),
-            sigVars,
-          ),
-          gqlRequest<ActivityTriplesData, ActivityVars>(
-            asQuery(SUB_ACTIVITY_TRIPLES),
-            triVars,
-          ),
-        ]);
+        const polled = await ask();
         if (disposed) return;
-        setSignals(s.signals);
-        setTriples(t.triples);
+        polled.forEach((part, i) => {
+          answers[i] = part;
+        });
+        show();
         setStatus("polling");
       } catch (e) {
         if (!disposed) {
@@ -334,76 +431,96 @@ export function useActivityFeed({
     };
 
     try {
-      unsubs.push(
-        gqlSubscribe<ActivitySignalsData, ActivityVars>(
-          SUB_ACTIVITY_SIGNALS,
-          sigVars,
-          {
-            next: (d) => {
-              setSignals(d.signals);
-              setStatus((st) => (st === "connecting" ? "live" : st));
+      asked.forEach(({ sigVars, triVars }, i) => {
+        unsubs.push(
+          gqlSubscribe<ActivitySignalsData, ActivityVars>(
+            SUB_ACTIVITY_SIGNALS,
+            sigVars,
+            {
+              next: ({ signals }) => {
+                answer(i, { signals });
+                setStatus((st) => (st === "connecting" ? "live" : st));
+              },
+              error: fallback,
             },
-            error: fallback,
-          },
-        ),
-        gqlSubscribe<ActivityTriplesData, ActivityVars>(
-          SUB_ACTIVITY_TRIPLES,
-          triVars,
-          {
-            next: (d) => setTriples(d.triples),
-            error: fallback,
-          },
-        ),
-      );
+          ),
+          gqlSubscribe<ActivityTriplesData, ActivityVars>(
+            SUB_ACTIVITY_TRIPLES,
+            triVars,
+            {
+              next: ({ triples }) => answer(i, { triples }),
+              error: fallback,
+            },
+          ),
+        );
+      });
     } catch (e) {
       fallback(e);
     }
+
+    // a request answers in half the time a subscription takes to start: it
+    // fills in what the socket has not said yet, which then keeps it current
+    void ask().then(
+      (first) => {
+        if (disposed || pollTimer) return;
+        first.forEach((part, i) => {
+          answers[i] = { ...part, ...answers[i] };
+        });
+        show();
+      },
+      () => undefined, // the socket answers, or falls back to polling
+    );
 
     return () => {
       disposed = true;
       unsubs.forEach((u) => u());
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [claim, who, limit, redeemed.settled, redeemed.hashes]);
+  }, [reads, kinds, limit]);
 
+  // the kinds just picked show at once from what is there, then in full
   const events = useMemo(
-    () => (signals && triples ? merge(signals, triples, limit) : null),
-    [signals, triples, limit],
+    () => (rows ? merge(rows.signals, rows.triples, kinds, limit) : null),
+    [rows, kinds, limit],
   );
+  const isBehind = !!rows && rows.kinds !== kinds;
 
   // Remember what was there at first load so newer events can be highlighted.
   const seen = useRef<Set<string> | null>(null);
-  const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
+  const [freshIds, setFreshIds] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
-    if (!events) return;
-    if (!seen.current) {
+    // another wallet, or other kinds: their first load is not news either
+    if (!events || isBehind) {
+      seen.current = null;
+      return;
+    }
+    const known = seen.current;
+    if (!known) {
       seen.current = new Set(events.map((e) => e.id));
       return;
     }
-    const fresh = events
-      .filter((e) => !seen.current!.has(e.id))
-      .map((e) => e.id);
-    if (fresh.length) {
-      fresh.forEach((id) => seen.current!.add(id));
-      setFreshIds((prev) => new Set([...prev, ...fresh]));
-      // highlight fades after a few seconds
-      setTimeout(
-        () =>
-          setFreshIds((prev) => {
-            const next = new Set(prev);
-            fresh.forEach((id) => next.delete(id));
-            return next;
-          }),
-        6000,
-      );
-    }
-  }, [events]);
+    const fresh = events.filter((e) => !known.has(e.id)).map((e) => e.id);
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => known.add(id));
+    setFreshIds((prev) => new Set([...prev, ...fresh]));
+  }, [events, isBehind]);
+  // the highlight fades a few seconds after the last one came
+  useEffect(() => {
+    if (freshIds.size === 0) return;
+    const fade = setTimeout(() => setFreshIds(new Set()), FRESH_MS);
+    return () => clearTimeout(fade);
+  }, [freshIds]);
 
+  const isFailed = status === "error" || !!known.error;
   return {
     events: events ?? [],
-    loading: events === null && status !== "error",
-    status,
-    error,
+    loading: !isFailed && (!events || (isBehind && events.length === 0)),
+    status: isFailed
+      ? ("error" as const)
+      : isBehind && status === "live"
+        ? ("connecting" as const)
+        : status,
+    error: error ?? known.error,
     freshIds,
     /** the transactions the wallet redeemed as a delegate (ADR 0023), for the History's chips (ADR 0024) */
     redeemedTxs: redeemed.hashes,

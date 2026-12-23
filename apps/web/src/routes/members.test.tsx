@@ -23,6 +23,7 @@ vi.mock("@/quests/standings", () => ({
   useQuestMembers: () => ({ members: [M1, M2], isLoading: false, error: null }),
 }));
 const claimOf = (account: Address, creator = M1) => ({
+  term_id: `claim-${account}`,
   created_at: "2026-12-05T12:00:00Z",
   creator_id: creator,
   subject: { data: account },
@@ -34,10 +35,19 @@ const claimOf = (account: Address, creator = M1) => ({
 const claims = vi.fn<() => object>();
 vi.mock("@/members/members", () => ({ useMembershipClaims: () => claims() }));
 vi.mock("@/activity/activity-feed", () => ({
-  ActivityFeed: ({ title, account }: { title: string; account: string }) => (
+  ActivityFeed: ({
+    title,
+    account,
+    claimId,
+  }: {
+    title: string;
+    account: string;
+    claimId?: string;
+  }) => (
     <section>
       <h2>{title}</h2>
       <p>What {account} did</p>
+      <p>What was done on {claimId ?? "no claim"}</p>
     </section>
   ),
 }));
@@ -166,7 +176,9 @@ describe("One person", () => {
     ]);
     expect(screen.getByText("Member")).toBeTruthy();
     expect(screen.getByText("Voted on 4")).toBeTruthy();
+    // what they did, and what was done about their membership
     expect(screen.getByText(`What ${M1} did`)).toBeTruthy();
+    expect(screen.getByText(`What was done on claim-${M1}`)).toBeTruthy();
     expect(screen.getByText(`Staking on ${M1}`)).toBeTruthy();
   });
 
@@ -210,6 +222,7 @@ describe("One person", () => {
     open(`/members/${STRANGER}`);
     const link = await screen.findByRole("link", { name: "Nominate them" });
     expect(parts()).toEqual(["What others say", "Activity"]);
+    expect(screen.getByText("What was done on no claim")).toBeTruthy();
     expect(link.getAttribute("href")).toBe(`/members/${STRANGER}?new=member`);
     fireEvent.click(link);
     expect(localStorage.getItem("quest:composer:draft")).toContain(STRANGER);

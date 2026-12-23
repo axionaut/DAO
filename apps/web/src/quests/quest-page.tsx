@@ -7,7 +7,8 @@ import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 
-import { ActivityFeed } from "@/activity/activity-feed";
+import { ACTIVITY_SECTION } from "@/activity/activity-section";
+import { ItemActivity } from "@/activity/item-activity";
 import {
   ItemPage,
   ItemPageSkeleton,
@@ -35,7 +36,6 @@ import {
 } from "./use-quests";
 
 const PAGE = { href: "/quests", label: "Quests" };
-const ACTIVITY = { id: "activity", title: "Activity" };
 
 export interface QuestPageProps {
   /** The quest's atom, by its term ID. */
@@ -161,7 +161,7 @@ function Quest({
           userAddress={userAddress}
         />
       }
-      sections={[...sections[stage], ACTIVITY]}
+      sections={[...sections[stage], ACTIVITY_SECTION]}
     >
       {stage === "proposed" && (
         <ProposalSupport questId={id} userAddress={userAddress} />
@@ -169,18 +169,7 @@ function Quest({
       {sections[stage].map((section) => (
         <ItemSection key={section.id} {...section} />
       ))}
-      {/* its heading says whether it is live, so it is the feed's own */}
-      <div id={ACTIVITY.id} className="scroll-mt-6">
-        <WhenNear fallback={<Skeleton className="h-72 rounded-lg" />}>
-          <ActivityFeed
-            questId={id}
-            title={ACTIVITY.title}
-            compact
-            limit={100}
-            preview={10}
-          />
-        </WhenNear>
-      </div>
+      <ItemActivity questId={id} />
     </ItemPage>
   );
 }
