@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { STAGE_LABEL } from "@intuition-box/core/dao/stage";
+import { Badge } from "@waveso/ui/badge";
 import {
   Item,
   ItemContent,
@@ -27,6 +27,7 @@ export function ViewBoard<T extends ViewItem>({
   groups,
   href,
   properties,
+  media,
   stageAction,
   cover,
 }: ViewBoardProps<T>) {
@@ -36,14 +37,14 @@ export function ViewBoard<T extends ViewItem>({
       {groups.map((group) => (
         <section
           key={group.stage}
-          aria-label={STAGE_LABEL[group.stage]}
+          aria-label={group.label}
           // its cards lay out by the column's width, not the page's
           className="@container flex min-w-64 flex-1 snap-start flex-col gap-2 rounded-lg bg-secondary/50 p-2"
         >
           <div className="flex min-h-8 items-center gap-2 pl-1.5">
             <StageIcon stage={group.stage} />
             <h2 className="flex-1 text-sm font-medium text-contrast">
-              {STAGE_LABEL[group.stage]}{" "}
+              {group.label}{" "}
               <span className="font-normal text-muted tabular-nums">
                 {group.items.length}
               </span>
@@ -76,8 +77,16 @@ export function ViewBoard<T extends ViewItem>({
                         </ItemHeader>
                       )}
                       <ItemContent className="gap-1">
-                        <span className="leading-snug font-medium text-contrast">
-                          {item.title}
+                        <span className="flex items-center gap-2 leading-snug font-medium text-contrast">
+                          {media?.(item)}
+                          <span
+                            className={`min-w-0 ${item.isTitleData ? "font-mono" : ""}`}
+                          >
+                            {item.title}
+                          </span>
+                          {item.tag && (
+                            <Badge variant="outline">{item.tag}</Badge>
+                          )}
                         </span>
                         {item.description && (
                           <ItemDescription>{item.description}</ItemDescription>

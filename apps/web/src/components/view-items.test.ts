@@ -1,7 +1,15 @@
 import type { Support } from "@intuition-box/core/dao/support";
 import { describe, expect, it } from "vitest";
 
-import { findItems, groupByStage, type ViewItem } from "./view-items";
+import {
+  findItems,
+  groupByStage,
+  latest,
+  mostBacked,
+  soonest,
+  type ViewItem,
+  type ViewType,
+} from "./view-items";
 
 const ME = "0x00000000000000000000000000000000000000Aa";
 const support = (
@@ -26,6 +34,18 @@ const item = (id: string, change: Partial<ViewItem> = {}): ViewItem => ({
 const ids = (items: ViewItem[]) => items.map((i) => i.id);
 const all = { stage: null, layout: "list", order: "next" } as const;
 
+const TYPE: ViewType<ViewItem> = {
+  noun: "things",
+  stages: {
+    proposed: { label: "Proposed", first: mostBacked },
+    upcoming: { label: "Upcoming", first: soonest("startDate") },
+    live: { label: "Live", first: soonest("endDate") },
+    ended: { label: "Ended", first: latest("endDate") },
+  },
+  mine: { proposed: "Proposed by me", backed: "Backed by me" },
+  usual: "What’s next",
+};
+
 describe("groupByStage", () => {
   const items = [
     item("ended", { stage: "ended" }),
@@ -34,7 +54,7 @@ describe("groupByStage", () => {
   ];
 
   it("lists what runs now first and leaves the empty stages out", () => {
-    expect(groupByStage(items, all).map((g) => g.stage)).toEqual([
+    expect(groupByStage(items, all, TYPE).map((g) => g.stage)).toEqual([
       "live",
       "proposed",
       "ended",
@@ -42,7 +62,7 @@ describe("groupByStage", () => {
   });
 
   it("keeps every column of a board, in the order of the stages", () => {
-    const board = groupByStage(items, { ...all, layout: "board" });
+    const board = groupByStage(items, { ...all, layout: "board" }, TYPE);
     expect(board.map((g) => [g.stage, g.items.length])).toEqual([
       ["proposed", 1],
       ["upcoming", 0],
@@ -52,8 +72,20 @@ describe("groupByStage", () => {
   });
 
   it("shows one stage when asked", () => {
-    const groups = groupByStage(items, { ...all, stage: "live" });
+    const groups = groupByStage(items, { ...all, stage: "live" }, TYPE);
     expect(groups.map((g) => g.stage)).toEqual(["live"]);
+  });
+
+  it("leaves out the stages a content type doesn't go through, and names the others its own way", () => {
+    const people: ViewType<ViewItem> = {
+      ...TYPE,
+      stages: {
+        proposed: { label: "Nominated", first: mostBacked },
+        live: { label: "Members", first: mostBacked },
+      },
+    };
+    const board = groupByStage(items, { ...all, layout: "board" }, people);
+    expect(board.map((g) => g.label)).toEqual(["Nominated", "Members"]);
   });
 
   it("puts the most backed proposal first, less what is against it, then the newest", () => {
@@ -68,6 +100,7 @@ describe("groupByStage", () => {
         item("unread", { support: undefined }),
       ],
       all,
+      TYPE,
     );
     expect(ids(group.items)).toEqual(["new", "old", "contested", "unread"]);
   });
@@ -79,6 +112,7 @@ describe("groupByStage", () => {
         groupByStage(
           days.map((day) => item(day.slice(8, 10), { stage, [key]: day })),
           all,
+          TYPE,
         )[0].items,
       );
     expect(of("upcoming", "startDate")).toEqual(["10", "20"]);
@@ -96,7 +130,7 @@ describe("groupByStage", () => {
       }),
     ];
     const by = (order: "support" | "newest") =>
-      ids(groupByStage(pair, { ...all, order })[0].items);
+      ids(groupByStage(pair, { ...all, order }, TYPE)[0].items);
     expect(by("support")).toEqual(["backed", "recent"]);
     expect(by("newest")).toEqual(["recent", "backed"]);
   });
@@ -118,6 +152,14 @@ describe("findItems", () => {
     expect(find({ q: "VIDEO ninety", mine: null })).toEqual(["a"]);
     expect(find({ q: "  ", mine: null })).toEqual(["a", "b", "c"]);
     expect(find({ q: "video kit", mine: null })).toEqual([]);
+  });
+
+  it("finds an item by its keywords, which it doesn't show", () => {
+    const person = item("p", { title: "zet.box", keywords: "0xAb12 Solidity" });
+    const find = (q: string) => findItems([person], { q, mine: null });
+    expect(find("solidity")).toHaveLength(1);
+    expect(find("0xab")).toHaveLength(1);
+    expect(find("rust")).toHaveLength(0);
   });
 
   it("keeps what the visitor proposed, by address in any case", () => {

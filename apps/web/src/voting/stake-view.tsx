@@ -1,0 +1,131 @@
+import type { ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
+
+import type { Stage } from "@intuition-box/core/dao/stage";
+import type {
+  GetTriplesWithPositionsData,
+  TripleWithPositions,
+} from "@intuition-box/core/intuition/queries";
+import { buttonVariants } from "@waveso/ui/button";
+import { Skeleton } from "@waveso/ui/skeleton";
+import { ArrowLeft } from "lucide-react";
+
+import { View, ViewNote, type ViewProps } from "@/components/view";
+import type { StageGroup, ViewItem } from "@/components/view-items";
+import { readView } from "@/components/view-state";
+
+import { StakeDistribution } from "./stake-distribution";
+import type { ClaimHint } from "./types";
+import { useStakeSeveral } from "./use-stake-several";
+
+/** What the page says above the claims of one stage. */
+export interface StageStakes {
+  title: string;
+  /** What one amount split between them does. */
+  intro: string;
+  /** The way back to the view, "Back to the proposals". */
+  back: string;
+}
+
+export interface StakeViewProps<T extends ViewItem> extends Omit<
+  ViewProps<T>,
+  "stageAction"
+> {
+  /** The claims behind the items: every one of them, whatever its stage. */
+  claims?: GetTriplesWithPositionsData;
+  /** The item a claim is about, by its id. */
+  itemOf: (claim: TripleWithPositions) => string | undefined;
+  isLoadingClaims: boolean;
+  /** Whether the claims couldn't be read. */
+  hasClaimsError: boolean;
+  /** The stages one can stake on several items of at once. */
+  stakes: Partial<Record<Stage, StageStakes>>;
+  /** What a claim says, and what FOR and AGAINST say of it. */
+  claimHint: ClaimHint;
+}
+
+/**
+ * A view whose items are claims to stake on. Beside a stage's name, "Stake on
+ * several" opens its claims together, to split one amount between them, FOR
+ * or AGAINST, as the votes on a quest's entries are.
+ */
+export function StakeView<T extends ViewItem>({
+  claims,
+  itemOf,
+  isLoadingClaims,
+  hasClaimsError,
+  stakes,
+  claimHint,
+  ...view
+}: StakeViewProps<T>): ReactNode {
+  const [params] = useSearchParams();
+  const several = useStakeSeveral();
+  const { stage } = readView(params);
+  const said = several.isOpen && stage ? stakes[stage] : undefined;
+
+  if (!said) {
+    const stageAction = (group: StageGroup<T>) =>
+      stakes[group.stage] &&
+      group.items.length > 1 && (
+        <Link
+          to={several.openHref(group.stage)}
+          className={buttonVariants({ variant: "ghost", size: "xs" })}
+        >
+          Stake on several
+        </Link>
+      );
+    return <View {...view} stageAction={stageAction} />;
+  }
+
+  if (hasClaimsError)
+    return (
+      <ViewNote title="The stakes couldn’t be loaded">
+        Check your connection and refresh the page.
+      </ViewNote>
+    );
+  if (view.isLoading || isLoadingClaims)
+    return <Skeleton className="h-72 rounded-lg" />;
+
+  const inStage = new Set(
+    view.items.filter((item) => item.stage === stage).map((item) => item.id),
+  );
+  const triples = (claims?.triples ?? []).filter((claim) =>
+    inStage.has(itemOf(claim) ?? ""),
+  );
+  return (
+    // as wide as the list of claims, so the words line up with it
+    <section aria-labelledby="stakes-title" className="mx-auto max-w-4xl">
+      <Link
+        to={several.closeHref}
+        className={buttonVariants({
+          variant: "ghost",
+          size: "sm",
+          className: "-ml-3",
+        })}
+      >
+        <ArrowLeft aria-hidden />
+        {said.back}
+      </Link>
+      <h2
+        id="stakes-title"
+        className="mt-3 text-xl font-semibold text-contrast"
+      >
+        {said.title}
+      </h2>
+      <p className="mt-1 max-w-prose text-base leading-relaxed text-muted">
+        {said.intro}
+      </p>
+      <div className="mt-4">
+        {claims && triples.length > 0 ? (
+          <StakeDistribution
+            triplesData={{ ...claims, triples }}
+            userAddress={view.me}
+            claimHint={claimHint}
+          />
+        ) : (
+          view.empty(stage)
+        )}
+      </div>
+    </section>
+  );
+}

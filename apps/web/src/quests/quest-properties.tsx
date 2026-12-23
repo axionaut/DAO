@@ -2,14 +2,10 @@ import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 
 import { shortAddress } from "@/components/account";
 import { SupportBar } from "@/components/support-bar";
-import type { ViewItem } from "@/components/view-items";
 import { relativeTime } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
 
-import type { Quest } from "./use-quests";
-
-/** A quest in a view: the stakes on its claim are read apart from it. */
-export type QuestItem = Quest & Pick<ViewItem, "support">;
+import type { QuestItem } from "./quest-view";
 
 export interface QuestPropertiesProps {
   quest: QuestItem;

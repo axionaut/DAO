@@ -90,8 +90,8 @@ export function NominateForm() {
     return {
       title: res.created ? "Nominated" : "Stake added",
       description: `${shortAddress(account)}, ${fmt(stake)} FOR`,
-      href: "/members",
-      action: "Open members",
+      href: `/members/${account}`,
+      action: "Open their page",
       hashes: [res.hash],
     };
   };

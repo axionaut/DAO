@@ -5,10 +5,16 @@ import type { ViewState } from "./view-state";
 
 /** What a view needs of an item, whatever its content type. */
 export interface ViewItem {
-  /** Its term ID. */
+  /** Its term ID, or an account's address. */
   id: string;
   title: string;
+  /** The title is an address, for want of a name: data, set in mono. */
+  isTitleData?: boolean;
+  /** A word beside the title, "You". */
+  tag?: string;
   description: string;
+  /** Words the search finds besides the title and the description. */
+  keywords?: string;
   stage: Stage;
   /** ISO dates. The start and the end are empty until it is scheduled. */
   createdAt: string;
@@ -20,9 +26,25 @@ export interface ViewItem {
   support?: Support | null;
 }
 
+/** Which of two items comes first, as `Array.sort` takes it. */
+export type Compare<T extends ViewItem = ViewItem> = (a: T, b: T) => number;
+
+/** What sets a content type apart in a view: its words, and its stages with what comes first in each. */
+export interface ViewType<T extends ViewItem> {
+  /** What it lists, in the plural, "quests". */
+  noun: string;
+  /** The stages its items go through, each under the name it has there. */
+  stages: Partial<Record<Stage, { label: string; first: Compare<T> }>>;
+  /** What the visitor's own are called. */
+  mine: Record<NonNullable<ViewState["mine"]>, string>;
+  /** What the order that `first` gives is called. */
+  usual: string;
+}
+
 /** The items of one stage, in the order they are shown. */
 export interface StageGroup<T> {
   stage: Stage;
+  label: string;
   items: T[];
 }
 
@@ -34,33 +56,30 @@ export const LIST_STAGES: readonly Stage[] = [
   "ended",
 ];
 
-type Compare = (a: ViewItem, b: ViewItem) => number;
-
 const timeOf = (iso: string) => Date.parse(iso) || 0;
 const net = (item: ViewItem) => (item.support ? netSupport(item.support) : 0n);
 
-const newest: Compare = (a, b) => timeOf(b.createdAt) - timeOf(a.createdAt);
-const mostBacked: Compare = (a, b) => {
+export const newest: Compare = (a, b) =>
+  timeOf(b.createdAt) - timeOf(a.createdAt);
+export const mostBacked: Compare = (a, b) => {
   const [x, y] = [net(a), net(b)];
   return x === y ? 0 : y > x ? 1 : -1;
 };
-
-/** What comes next in each stage: the soonest to start or end, the most backed, the last to have ended. */
-const NEXT: Record<Stage, Compare> = {
-  proposed: mostBacked,
-  upcoming: (a, b) => timeOf(a.startDate) - timeOf(b.startDate),
-  live: (a, b) => timeOf(a.endDate) - timeOf(b.endDate),
-  ended: (a, b) => timeOf(b.endDate) - timeOf(a.endDate),
-};
-
-const compareBy = (order: ViewState["order"], stage: Stage): Compare =>
-  order === "newest" ? newest : order === "support" ? mostBacked : NEXT[stage];
+export const soonest =
+  (date: "startDate" | "endDate"): Compare =>
+  (a, b) =>
+    timeOf(a[date]) - timeOf(b[date]);
+export const latest =
+  (date: "startDate" | "endDate"): Compare =>
+  (a, b) =>
+    timeOf(b[date]) - timeOf(a[date]);
 
 const isSame = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** Whether every word typed is in the title or the description. */
+/** Whether every word typed is in the title, the description or the keywords. */
 function isFound(item: ViewItem, search: string): boolean {
-  const text = `${item.title} ${item.description}`.toLowerCase();
+  const text =
+    `${item.title} ${item.description} ${item.keywords ?? ""}`.toLowerCase();
   return search
     .toLowerCase()
     .split(/\s+/)
@@ -88,19 +107,24 @@ export function findItems<T extends ViewItem>(
 export function groupByStage<T extends ViewItem>(
   items: readonly T[],
   view: Pick<ViewState, "stage" | "layout" | "order">,
+  type: ViewType<T>,
 ): StageGroup<T>[] {
   const isBoard = view.layout === "board";
-  return (isBoard ? STAGES : LIST_STAGES)
-    .filter((stage) => !view.stage || stage === view.stage)
-    .map((stage) => {
-      const compare = compareBy(view.order, stage);
-      return {
-        stage,
-        // the newest first between two that compare the same
-        items: items
-          .filter((item) => item.stage === stage)
-          .sort((a, b) => compare(a, b) || newest(a, b)),
-      };
-    })
-    .filter((group) => isBoard || group.items.length > 0);
+  return (isBoard ? STAGES : LIST_STAGES).flatMap((stage) => {
+    const named = type.stages[stage];
+    if (!named || (view.stage && view.stage !== stage)) return [];
+    const compare =
+      view.order === "newest"
+        ? newest
+        : view.order === "support"
+          ? mostBacked
+          : named.first;
+    const inStage = items
+      .filter((item) => item.stage === stage)
+      // the newest first between two that compare the same
+      .sort((a, b) => compare(a, b) || newest(a, b));
+    return isBoard || inStage.length > 0
+      ? [{ stage, label: named.label, items: inStage }]
+      : [];
+  });
 }

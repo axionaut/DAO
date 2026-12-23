@@ -14,7 +14,6 @@ export default [
   route("activity", "routes/activity.tsx"), // every quest's activity, live
   route("budget", "routes/budget.tsx"), // the monthly budget, and the lines members back
   route("delegations", "routes/delegations.tsx"), // who lends their voice to whom
-  route("members", "routes/members.tsx"), // the members, and nominating one
   route("onboarding", "routes/onboarding.tsx"), // get started: pick your delegates
   route("profile", "routes/profile.tsx"), // your accounts, delegates and voices
   route("proposals", "routes/proposals-redirect.ts"), // the quests' first stage: on to /quests?stage=proposed
@@ -23,6 +22,11 @@ export default [
   route("treasury", "routes/treasury.tsx"), // the DAO's two Safes on Ethereum
   route("values", "routes/values.tsx"), // the values members propose and back
   route("vote-list", "routes/vote-list.tsx"), // every claim, to vote on
+
+  ...prefix("members", [
+    index("routes/members.tsx"), // the members and the people nominated, by stage
+    route(":address", "routes/member.tsx"), // one person, and staking on their membership
+  ]),
 
   ...prefix("quests", [
     index("routes/quests.tsx"), // every quest by stage, from the proposals to the ended ones

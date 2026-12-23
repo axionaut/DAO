@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-import { STAGE_LABEL, type Stage } from "@intuition-box/core/dao/stage";
+import type { Stage } from "@intuition-box/core/dao/stage";
 import { Button } from "@waveso/ui/button";
 import {
   InputGroup,
@@ -23,35 +23,16 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@waveso/ui/toggle-group";
 import { Columns3, List, Search, SlidersHorizontal } from "lucide-react";
 
-import { LIST_STAGES } from "./view-items";
+import { LIST_STAGES, type ViewItem, type ViewType } from "./view-items";
 import type { ViewState } from "./view-state";
-
-/** The stages one can pick, in the list's order. */
-const STAGES: { value: Stage | "all"; label: string }[] = [
-  { value: "all", label: "All" },
-  ...LIST_STAGES.map((value) => ({ value, label: STAGE_LABEL[value] })),
-];
-
-const MINE: { value: ViewState["mine"]; label: string }[] = [
-  { value: null, label: "Everyone’s" },
-  { value: "proposed", label: "Proposed by me" },
-  { value: "backed", label: "Backed by me" },
-];
 
 const LAYOUTS = [
   { value: "list", label: "List", icon: List },
   { value: "board", label: "Board", icon: Columns3 },
 ] as const;
 
-const ORDERS: { value: ViewState["order"]; label: string }[] = [
-  { value: "next", label: "What’s next" },
-  { value: "support", label: "Most support" },
-  { value: "newest", label: "Newest" },
-];
-
-export interface ViewBarProps {
-  /** What the view lists, in the plural, "quests". */
-  noun: string;
+export interface ViewBarProps<T extends ViewItem> {
+  type: ViewType<T>;
   view: ViewState;
   onChange: (change: Partial<ViewState>) => void;
   /** Whether anything can be the visitor's: a wallet is connected. */
@@ -59,8 +40,31 @@ export interface ViewBarProps {
 }
 
 /** The controls above a view: its stage, its search, whose items, and how they are laid out. */
-export function ViewBar({ noun, view, onChange, hasWallet }: ViewBarProps) {
+export function ViewBar<T extends ViewItem>({
+  type,
+  view,
+  onChange,
+  hasWallet,
+}: ViewBarProps<T>) {
   const orderId = useId();
+  const { noun } = type;
+  const stages: { value: Stage | "all"; label: string }[] = [
+    { value: "all", label: "All" },
+    ...LIST_STAGES.flatMap((value) => {
+      const named = type.stages[value];
+      return named ? [{ value, label: named.label }] : [];
+    }),
+  ];
+  const mine: { value: ViewState["mine"]; label: string }[] = [
+    { value: null, label: "Everyone’s" },
+    { value: "proposed", label: type.mine.proposed },
+    { value: "backed", label: type.mine.backed },
+  ];
+  const orders: { value: ViewState["order"]; label: string }[] = [
+    { value: "next", label: type.usual },
+    { value: "support", label: "Most support" },
+    { value: "newest", label: "Newest" },
+  ];
   return (
     <div className="flex flex-col gap-3 @4xl:flex-row @4xl:items-center @4xl:justify-between">
       {/* wider than a phone: the stages scroll sideways, out to the page's edges;
@@ -73,11 +77,11 @@ export function ViewBar({ noun, view, onChange, hasWallet }: ViewBarProps) {
           value={[view.stage ?? "all"]}
           // pressing the current stage again would leave none: it stays on
           onValueChange={([next]) => {
-            const stage = STAGES.find((s) => s.value === next)?.value;
+            const stage = stages.find((s) => s.value === next)?.value;
             if (stage) onChange({ stage: stage === "all" ? null : stage });
           }}
         >
-          {STAGES.map((s) => (
+          {stages.map((s) => (
             <ToggleGroupItem key={s.value} value={s.value}>
               {s.label}
             </ToggleGroupItem>
@@ -103,15 +107,15 @@ export function ViewBar({ noun, view, onChange, hasWallet }: ViewBarProps) {
 
         {(hasWallet || view.mine) && (
           <Select
-            items={MINE}
+            items={mine}
             value={view.mine}
-            onValueChange={(mine) => onChange({ mine })}
+            onValueChange={(next) => onChange({ mine: next })}
           >
             <SelectTrigger size="sm" aria-label={`Whose ${noun}`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {MINE.map((m) => (
+              {mine.map((m) => (
                 <SelectItem key={m.label} value={m.value}>
                   {m.label}
                 </SelectItem>
@@ -149,7 +153,7 @@ export function ViewBar({ noun, view, onChange, hasWallet }: ViewBarProps) {
             <div className="flex items-center justify-between gap-3 text-sm text-muted">
               <span id={orderId}>Order</span>
               <Select
-                items={ORDERS}
+                items={orders}
                 value={view.order}
                 onValueChange={(order) => {
                   if (order) onChange({ order });
@@ -159,7 +163,7 @@ export function ViewBar({ noun, view, onChange, hasWallet }: ViewBarProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ORDERS.map((o) => (
+                  {orders.map((o) => (
                     <SelectItem key={o.value} value={o.value}>
                       {o.label}
                     </SelectItem>

@@ -9,7 +9,8 @@ import {
   vi,
 } from "vitest";
 
-import { QuestProperties, type QuestItem } from "./quest-properties";
+import { QuestProperties } from "./quest-properties";
+import type { QuestItem } from "./quest-view";
 
 /**
  * A visitor in Paris (UTC+1) sees a timestamp quest's UTC days, and an IPFS

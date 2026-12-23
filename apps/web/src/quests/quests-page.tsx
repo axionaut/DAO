@@ -1,21 +1,26 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
 import { buttonVariants } from "@waveso/ui/button";
-import { Skeleton } from "@waveso/ui/skeleton";
 
 import { useComposerHref } from "@/components/use-composer-href";
-import { View, ViewNote } from "@/components/view";
-import type { StageGroup } from "@/components/view-items";
+import { ViewNote } from "@/components/view";
+import { StakeView } from "@/voting/stake-view";
 
-import { ProposalStakes } from "./proposal-stakes";
-import { QuestProperties, type QuestItem } from "./quest-properties";
-import { useQuestSupport } from "./use-quest-support";
+import { QuestProperties } from "./quest-properties";
+import { QUEST_VIEW, type QuestItem } from "./quest-view";
+import { PROPOSAL_CLAIM, useQuestSupport } from "./use-quest-support";
 import { useQuests } from "./use-quests";
 
-/** Opens the proposals with one amount to split between them, `?stage=proposed&stake=several`. */
-const STAKE_PARAM = "stake";
-const STAKE_SEVERAL = "several";
+/** Weighing the proposals against each other. */
+const STAKES = {
+  proposed: {
+    title: "Stake on several proposals",
+    intro:
+      "Split one amount between them, FOR the ones you want to see next and AGAINST the ones you don’t. The most supported get scheduled.",
+    back: "Back to the proposals",
+  },
+};
 
 export interface QuestsPageProps {
   userAddress?: string;
@@ -23,45 +28,12 @@ export interface QuestsPageProps {
 
 /** Every quest, from the proposals to the ones that ended, by stage. */
 export function QuestsPage({ userAddress }: QuestsPageProps) {
-  const [params] = useSearchParams();
   const { quests, isLoading, error } = useQuests();
   const support = useQuestSupport(userAddress);
-  const isStaking = params.get(STAKE_PARAM) === STAKE_SEVERAL;
-
-  /** The page's address with the stakes open or closed, its other params kept. */
-  const stakesHref = (isOpen: boolean) => {
-    const next = new URLSearchParams(params);
-    next.set("stage", "proposed" satisfies Stage);
-    if (isOpen) next.set(STAKE_PARAM, STAKE_SEVERAL);
-    else next.delete(STAKE_PARAM);
-    return `?${next.toString()}`;
-  };
-
   const items: QuestItem[] = quests.map((quest) => ({
     ...quest,
     support: support.supportOf(quest.id),
   }));
-  const proposed = new Set(
-    quests.filter((q) => q.stage === "proposed").map((q) => q.id),
-  );
-  const claims = support.claims && {
-    ...support.claims,
-    triples: support.claims.triples.filter((t) =>
-      proposed.has(t.subject?.term_id ?? ""),
-    ),
-  };
-
-  /** Beside "Proposed": one page to weigh the proposals against each other. */
-  const stageAction = ({ stage, items: inStage }: StageGroup<QuestItem>) =>
-    stage === "proposed" &&
-    inStage.length > 1 && (
-      <Link
-        to={stakesHref(true)}
-        className={buttonVariants({ variant: "ghost", size: "xs" })}
-      >
-        Stake on several
-      </Link>
-    );
 
   return (
     <div className="w-full py-6">
@@ -84,29 +56,22 @@ export function QuestsPage({ userAddress }: QuestsPageProps) {
           <ViewNote title="Quests couldn’t be loaded">
             Check your connection and refresh the page.
           </ViewNote>
-        ) : isStaking && support.error ? (
-          <ViewNote title="The proposals’ stakes couldn’t be loaded">
-            Check your connection and refresh the page.
-          </ViewNote>
-        ) : isStaking && (isLoading || support.isLoading) ? (
-          <Skeleton className="h-72 rounded-lg" />
-        ) : isStaking && claims && claims.triples.length > 0 ? (
-          <ProposalStakes
-            claims={claims}
-            userAddress={userAddress}
-            backHref={stakesHref(false)}
-          />
         ) : (
-          <View
-            noun="quests"
+          <StakeView
+            type={QUEST_VIEW}
             items={items}
             isLoading={isLoading}
             me={userAddress}
             href={(quest) => `/quests/${quest.id}/overview`}
             properties={(quest) => <QuestProperties quest={quest} />}
             cover={(quest) => quest.image}
-            stageAction={stageAction}
             empty={(stage) => <NoQuest stage={stage} />}
+            claims={support.claims}
+            itemOf={(claim) => claim.subject?.term_id}
+            isLoadingClaims={support.isLoading}
+            hasClaimsError={!!support.error}
+            stakes={STAKES}
+            claimHint={PROPOSAL_CLAIM}
           />
         )}
       </div>

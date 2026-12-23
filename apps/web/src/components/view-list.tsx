@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import { STAGE_LABEL } from "@intuition-box/core/dao/stage";
+import { Badge } from "@waveso/ui/badge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -26,6 +26,8 @@ export interface ViewLayoutProps<T extends ViewItem> {
   href: (item: T) => string;
   /** What is shown of an item beside its title. */
   properties: (item: T) => ReactNode;
+  /** What stands before a title, a person's face; the stage's circle by default. */
+  media?: (item: T) => ReactNode;
   /** A stage's own action, beside its name. */
   stageAction?: (group: StageGroup<T>) => ReactNode;
 }
@@ -35,6 +37,7 @@ export function ViewList<T extends ViewItem>({
   groups,
   href,
   properties,
+  media,
   stageAction,
 }: ViewLayoutProps<T>) {
   return (
@@ -49,7 +52,7 @@ export function ViewList<T extends ViewItem>({
                   className="size-4 shrink-0 text-muted transition-transform duration-(--duration-sm) group-data-panel-open/stage:rotate-90"
                 />
                 <StageIcon stage={group.stage} />
-                {STAGE_LABEL[group.stage]}
+                {group.label}
                 <span className="font-normal text-muted tabular-nums">
                   {group.items.length}
                 </span>
@@ -66,15 +69,25 @@ export function ViewList<T extends ViewItem>({
                     render={<Link to={href(item)} />}
                     {...VIEW_ITEM}
                   >
-                    <ItemMedia>
-                      <StageIcon stage={item.stage} />
+                    <ItemMedia className="size-5">
+                      {media?.(item) ?? <StageIcon stage={item.stage} />}
                     </ItemMedia>
                     <ItemContent>
-                      <ItemTitle title={item.title}>{item.title}</ItemTitle>
+                      <ItemTitle
+                        title={item.title}
+                        className={item.isTitleData ? "font-mono" : undefined}
+                      >
+                        {item.title}
+                        {item.tag && (
+                          <Badge variant="outline" className="font-sans">
+                            {item.tag}
+                          </Badge>
+                        )}
+                      </ItemTitle>
                     </ItemContent>
                     {/* under the title on a narrow column; at the end of its line on
                         a wide one, the last of them lined up down the list */}
-                    <ItemActions className="basis-full flex-wrap gap-x-3 gap-y-1 pl-6.5 text-xs text-muted @2xl:basis-auto @2xl:gap-x-4 @2xl:pl-0 @2xl:*:last:min-w-12 @2xl:*:last:text-right">
+                    <ItemActions className="basis-full flex-wrap gap-x-3 gap-y-1 pl-7.5 text-xs text-muted @2xl:basis-auto @2xl:gap-x-4 @2xl:pl-0 @2xl:*:last:min-w-12 @2xl:*:last:text-right">
                       {properties(item)}
                     </ItemActions>
                   </Item>

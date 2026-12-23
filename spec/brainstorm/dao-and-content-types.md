@@ -2,7 +2,7 @@
 
 Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
 built, without the `G` shortcuts and the prefilled `?new=` fields. The view engine (phase 4) holds
-the quests, and the members come next. Owners: Saulo (product, words, navigation), with Jeremie.
+the quests and the members. Owners: Saulo (product, words, navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
 [brainstorm/discord-notifications.md](discord-notifications.md), ADR 0098 (on-chain names keep
 their old word), and the information architecture item in
@@ -201,9 +201,15 @@ One list engine shows every content type, the way Linear shows every issue.
 - **`J` and `K`** move through the items.
 - **The page's hero and its three steps are gone**, so the quests start near the top. The guide's
   "How a week goes" tells the steps.
-- **Not yet.** Members, values and budget lines on it. Filters by proposer's name, by my votes and
-  by members' support. The peek, which shows the item page in a panel, so it comes with it (phase
-  5). The views across content types.
+- **The members are on it too** (2026-12-23, ADR 0143), at `/members`. A content type gives the view
+  its own words, so a nomination is Nominated where a quest is Proposed, and a member is under
+  Members where a quest is Live. It also gives its stages, what comes first in each, and what
+  stands before a title, a face here.
+- **A person has a page**, `/members/<address>`, the first item page of a content type other than
+  quests. It holds their card, opened, and the staking on their membership.
+- **Not yet.** Values and budget lines on it. Filters by proposer's name, by my votes and by
+  members' support. The peek, which shows the item page in a panel, so it comes with it (phase 5).
+  The views across content types.
 
 ## The item page
 
@@ -271,6 +277,7 @@ No `/app`. The app is the site.
 | `/` | Home, the DAO now |
 | `/quests` | the quests view, with its filters in the query |
 | `/quests/<term ID>` | one quest, with its sections (`/quests/<term ID>/vote` while tabs stay) |
+| `/members/<address>` | one person, and their membership |
 | `/members`, `/delegations`, `/activity`, `/inbox`, `/profile` | the other views |
 | `/docs` | the documentation, as today |
 | any address with `?new=<content type>` | the composer, over that page |

@@ -44,7 +44,7 @@ import {
   type OpStep,
 } from "./pending-operations-panel";
 import { sortItems } from "./sort-items";
-import { ClaimPosition, type VoteItem } from "./types";
+import { type ClaimHint, ClaimPosition, type VoteItem } from "./types";
 import { castOutcome, useOwnVote } from "./use-own-vote";
 import { VotingPageView } from "./voting-page-view";
 
@@ -76,7 +76,7 @@ interface VotingPageProps {
     preset?: Record<string, number>;
   };
   /** shared-claim line above the list (default: quest entries) */
-  claimHint?: { noun: string; stakes: string };
+  claimHint?: ClaimHint;
   /** The vote has ended: the cards show the percentages, nothing can be moved or submitted. */
   closed?: boolean;
   /** Extra content at the bottom of each card, by the claim's triple id. */

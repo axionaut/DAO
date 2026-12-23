@@ -48,14 +48,14 @@ Anyone with a wallet nominates an account on the **Members** page. This publishe
 
 ### Open vote
 
-Anyone can stake FOR or AGAINST a nomination, in "Who should be a member?". These stakes approve no one on their own. They show the approvers who the community wants.
+The **Members** page lists the account under Nominated. Open it to stake FOR or AGAINST, or press "Stake on several" to split one amount between the people nominated. These stakes approve no one on their own. They show the approvers who the community wants.
 
 </Step>
 <Step>
 
 ### Approval
 
-An approver stakes FOR on the claim. The account is then listed under "Approved members".
+An approver stakes FOR on the claim. The account then moves under Members.
 
 </Step>
 </Steps>
@@ -74,7 +74,7 @@ You can nominate yourself the same way: the form takes any wallet address.
 <Steps>
 <Step>
 
-### Open "Members" and go down to "Nominate someone"
+### Open "Members" and press "nominate someone", above the list
 
 It opens the composer on a nomination. "New proposal", at the top of the menu, does too once you pick Nomination.
 
@@ -109,7 +109,7 @@ The line above the button says what it publishes and how many transactions it ta
 </Step>
 </Steps>
 
-If the account is already nominated, your stake is added to the existing claim. A notice confirms it, with a link to the Members page. You can withdraw your stake later.
+If the account is already nominated, your stake is added to the existing claim. A notice confirms it, with a link to their page. You can withdraw your stake later.
 
 ## What changes when you become a member
 
@@ -125,7 +125,7 @@ If the account is already nominated, your stake is added to the existing claim. 
 <Side title="After" tone="good">
 
 - Your voice also counts in the members' ranking, which decides the reward split.
-- You are listed under "Approved members", with the label "Approved".
+- You are listed under Members, and your page says "Member".
 - On an ended quest, each entry's card shows how much of their voice each member gave it, by name.
 - You are suggested first when someone chooses delegates.
 
@@ -165,4 +165,4 @@ An admin is a wallet on a list fixed in the app's configuration. Admins:
 </Side>
 </Compare>
 
-Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md` ("Member-weighted winner split"), ADR 0007, ADR 0022, `spec/plan/quest-delegation.md`, `apps/web/src/routes/members.tsx`, `apps/web/src/members/members.ts`, `apps/web/src/quests/standings.ts`, `packages/core/src/quests/constants.ts`, `apps/web/src/lib/constants.ts`.
+Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md` ("Member-weighted winner split"), ADR 0007, ADR 0022, `spec/plan/quest-delegation.md`, `apps/web/src/members/members-page.tsx`, `apps/web/src/members/person-page.tsx`, `apps/web/src/members/interim-rule.tsx`, `apps/web/src/members/members.ts`, ADR 0143, `apps/web/src/quests/standings.ts`, `packages/core/src/quests/constants.ts`, `apps/web/src/lib/constants.ts`.

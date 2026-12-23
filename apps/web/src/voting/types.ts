@@ -13,6 +13,14 @@ export const ClaimPosition = {
  */
 export type SupportedCurrency = string;
 
+/** What the claims of a list have in common, said once above it. */
+export interface ClaimHint {
+  /** What each claim is about, "entry". */
+  noun: string;
+  /** What FOR and AGAINST say of it. */
+  stakes: string;
+}
+
 export interface VoteItem {
   /** triple term_id (FOR side) */
   id: Hex;

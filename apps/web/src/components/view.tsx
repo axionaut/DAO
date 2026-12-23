@@ -8,15 +8,19 @@ import { useView } from "./use-view";
 import { useViewKeys } from "./use-view-keys";
 import { ViewBar } from "./view-bar";
 import { ViewBoard, type ViewBoardProps } from "./view-board";
-import { findItems, groupByStage, type ViewItem } from "./view-items";
+import {
+  findItems,
+  groupByStage,
+  type ViewItem,
+  type ViewType,
+} from "./view-items";
 import { ViewList } from "./view-list";
 
 export interface ViewProps<T extends ViewItem> extends Omit<
   ViewBoardProps<T>,
   "groups"
 > {
-  /** What the view lists, in the plural, "quests". */
-  noun: string;
+  type: ViewType<T>;
   items: readonly T[];
   isLoading: boolean;
   /** The visitor's address, for what is theirs. */
@@ -31,16 +35,22 @@ export interface ViewProps<T extends ViewItem> extends Omit<
  * through it.
  */
 export function View<T extends ViewItem>({
-  noun,
+  type,
   items,
   isLoading,
   me,
   empty,
   ...layout
 }: ViewProps<T>) {
-  const [view, change] = useView();
+  const [asked, change] = useView();
+  // a stage its items don't go through, as in a link made by hand, shows them all
+  const view =
+    asked.stage && !type.stages[asked.stage]
+      ? { ...asked, stage: null }
+      : asked;
+  const { noun } = type;
   const found = findItems(items, view, me);
-  const groups = groupByStage(found, view);
+  const groups = groupByStage(found, view, type);
   const isFiltered = view.q.trim() !== "" || view.mine !== null;
   const hasNone = groups.every((group) => group.items.length === 0);
   const content = useRef<HTMLDivElement>(null);
@@ -48,7 +58,7 @@ export function View<T extends ViewItem>({
 
   return (
     <div className="space-y-4">
-      <ViewBar noun={noun} view={view} onChange={change} hasWallet={!!me} />
+      <ViewBar type={type} view={view} onChange={change} hasWallet={!!me} />
       <div ref={content}>
         {isLoading ? (
           <ViewSkeleton layout={view.layout} />

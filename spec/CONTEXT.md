@@ -15,7 +15,8 @@ budget, treasury.
 _Avoid_: module, section, initiative (in the app's words).
 
 **Stage**: where something members decide stands, proposed, upcoming, live or ended, in the same
-words for every content type. A proposal is a quest in its first stage.
+words for every content type. A proposal is a quest in its first stage. A membership goes from
+proposed, shown as Nominated, to live, a member.
 _Avoid_: status, phase.
 
 **Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`

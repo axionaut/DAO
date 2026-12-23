@@ -32,7 +32,12 @@ import { ClaimRow } from "./claim-row";
 import { CurrencyToggle } from "./currency-toggle";
 import { RedeemStakeModal } from "./redeem-stake-modal";
 import { StakeSlider } from "./stake-slider";
-import { ClaimPosition, type SupportedCurrency, type VoteItem } from "./types";
+import {
+  type ClaimHint,
+  ClaimPosition,
+  type SupportedCurrency,
+  type VoteItem,
+} from "./types";
 
 /** wei string -> display string in TRUST (6 decimals). */
 const formatTVL = (value: string | undefined) => {
@@ -55,7 +60,7 @@ interface VotingPageViewProps {
   resetAllSliders: () => void;
   sortedItems: VoteItem[];
   /** shared-claim line above the list: what a subject is, what FOR / AGAINST mean */
-  claimHint?: { noun: string; stakes: string };
+  claimHint?: ClaimHint;
   /** drag and drop: move a claim to another position on the page */
   onMoveItem?: (id: string, toIndex: number) => void;
   sliderValues: { [key: string]: number };
@@ -633,7 +638,7 @@ function SharedClaim({
 }: {
   predicate: string;
   object: string;
-  hint?: { noun: string; stakes: string };
+  hint?: ClaimHint;
 }) {
   return (
     <div className="rounded-lg border border-edge bg-surface px-4 py-3 text-sm text-muted">
