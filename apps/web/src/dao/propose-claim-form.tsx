@@ -27,8 +27,22 @@ import { useProtocolConfig } from "@/intuition/multivault";
 import { claimHref } from "./claim-words";
 import { useProposeClaim } from "./dao-claims";
 
-/** The draft's fields a value or a budget line fills. The stake stays, for the next one. */
-const FIELDS: DraftField[] = ["title", "description"];
+/** The draft's fields of each kind, which no other type fills. */
+const FIELDS = {
+  value: {
+    name: "valueName",
+    description: "valueDescription",
+    stake: "valueStake",
+  },
+  budgetLine: {
+    name: "lineName",
+    description: "lineDescription",
+    stake: "lineStake",
+  },
+} as const satisfies Record<
+  DaoClaimKind,
+  Record<"name" | "description" | "stake", DraftField>
+>;
 
 /** The FOR stake a proposal starts with. */
 const DEFAULT_STAKE = "0.01";
@@ -92,9 +106,10 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
   const propose = useProposeClaim(kind);
   const { data: config } = useProtocolConfig();
   const draft = useComposerDraft();
-  const name = draft.title ?? "";
-  const description = draft.description ?? "";
-  const amount = draft.stake ?? DEFAULT_STAKE;
+  const fields = FIELDS[kind];
+  const name = draft[fields.name] ?? "";
+  const description = draft[fields.description] ?? "";
+  const amount = draft[fields.stake] ?? DEFAULT_STAKE;
   // a field's error shows once it was left, not while typing the first letter
   const [left, setLeft] = useState({ name: false, description: false });
 
@@ -129,7 +144,8 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
   return (
     <ComposerForm
       valid={valid}
-      fields={FIELDS}
+      // the stake stays, for the next one of its kind
+      fields={[fields.name, fields.description]}
       publish={publish}
       submitLabel="Propose and stake"
       claim={{
@@ -157,7 +173,7 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
           value={name}
           maxLength={CLAIM_NAME_MAX}
           placeholder={words.namePlaceholder}
-          onChange={(e) => updateDraft({ title: e.target.value })}
+          onChange={(e) => updateDraft({ [fields.name]: e.target.value })}
           onBlur={() => setLeft((was) => ({ ...was, name: true }))}
           aria-invalid={left.name && !!nameError}
         />
@@ -173,7 +189,9 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
           value={description}
           maxLength={CLAIM_DESCRIPTION_MAX}
           placeholder={words.descriptionPlaceholder}
-          onChange={(e) => updateDraft({ description: e.target.value })}
+          onChange={(e) =>
+            updateDraft({ [fields.description]: e.target.value })
+          }
           onBlur={() => setLeft((was) => ({ ...was, description: true }))}
           aria-invalid={left.description && !!descriptionError}
         />
@@ -194,7 +212,7 @@ export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
           step="any"
           className="max-w-48 tabular-nums"
           value={amount}
-          onChange={(e) => updateDraft({ stake: e.target.value })}
+          onChange={(e) => updateDraft({ [fields.stake]: e.target.value })}
           aria-invalid={!!stakeError}
         />
       </Field>

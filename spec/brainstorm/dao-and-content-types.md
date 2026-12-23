@@ -153,7 +153,8 @@ A toast with a link to the new item, and the composer closes, unless "create ano
 ### Built (2026-12-11)
 
 - **Drafts.** One draft in this browser, with the fields of every content type. A quest proposal
-  and an entry share the title and the description, so switching between them keeps both.
+  and an entry share the title and the description, so switching between them keeps both. A value
+  and a budget line have fields of their own, their stake included (2026-12-23).
   Publishing forgets the fields its type used, and keeps the entry's quest and the nomination's
   stake for the next one.
 - **The frame.** Every content type's form sits in one frame, with what publishing does above the

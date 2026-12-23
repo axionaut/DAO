@@ -1,7 +1,11 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearDraft } from "@/components/composer-draft";
+import {
+  clearDraft,
+  DRAFT_KEY,
+  updateDraft,
+} from "@/components/composer-draft";
 import { renderInComposer } from "@/test/composer-harness";
 
 import { ProposeClaimForm } from "./propose-claim-form";
@@ -36,7 +40,17 @@ const fill = (label: string | RegExp, value: string) =>
 const button = () => screen.getByRole("button", { name: "Propose and stake" });
 
 beforeEach(() => {
-  clearDraft(["title", "description", "stake"]);
+  clearDraft([
+    "title",
+    "description",
+    "stake",
+    "valueName",
+    "valueDescription",
+    "valueStake",
+    "lineName",
+    "lineDescription",
+    "lineStake",
+  ]);
   propose.mockReset();
   propose.mockResolvedValue({
     itemId: "0xa",
@@ -105,6 +119,45 @@ describe("Proposing a value", () => {
     fireEvent.click(button());
     await waitFor(() => expect(published).toHaveBeenCalledTimes(1));
     expect(published.mock.calls[0][0].title).toBe("Stake added");
+  });
+});
+
+describe("The draft of a value or a budget line", () => {
+  /** A quest proposal and a nomination, typed and not published. */
+  const typed = {
+    title: "Give actionable feedback",
+    description: "Test the website with someone new to it.",
+    stake: "25",
+  };
+  const stored = (): object =>
+    JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}");
+  const valueOf = (label: string | RegExp) =>
+    screen.getByLabelText<HTMLInputElement>(label).value;
+
+  it.each([
+    ["value", "Value"],
+    ["budgetLine", "Budget line"],
+  ] as const)(
+    "opens a %s empty, at the usual stake, whatever was typed for a quest or a nomination",
+    (kind, label) => {
+      updateDraft(typed);
+      renderInComposer(<ProposeClaimForm kind={kind} />);
+      expect(valueOf(label)).toBe("");
+      expect(valueOf("What it means")).toBe("");
+      expect(valueOf(/Your FOR stake/)).toBe("0.01");
+    },
+  );
+
+  it("leaves the quest and the nomination as they were once published, and keeps its stake for the next one", async () => {
+    updateDraft(typed);
+    const { published } = renderInComposer(<ProposeClaimForm kind="value" />);
+    fill("Value", "Open by default");
+    fill("What it means", "We publish what we decide.");
+    fill(/Your FOR stake/, "0.5");
+    fireEvent.click(button());
+    await waitFor(() => expect(published).toHaveBeenCalledTimes(1));
+    expect(propose.mock.calls[0][1]).toBe(5n * 10n ** 17n);
+    expect(stored()).toEqual({ ...typed, valueStake: "0.5" });
   });
 });
 

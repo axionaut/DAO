@@ -9,7 +9,8 @@ import { browserStore } from "@/lib/browser-store";
  * published, kept in this browser so closing the composer, or the tab, loses
  * nothing. A field is missing until something is typed in it. A quest
  * proposal and an entry share the title and the description, so switching
- * between them keeps both.
+ * between them keeps both. The other types have fields of their own: a stake
+ * typed for one is never offered for another.
  */
 const DRAFT = z
   .object({
@@ -29,6 +30,14 @@ const DRAFT = z
     quest: z.string(),
     /** An entry's work, a link. */
     link: z.string(),
+    /** A value, and its FOR stake as typed. */
+    valueName: z.string(),
+    valueDescription: z.string(),
+    valueStake: z.string(),
+    /** A budget line, and its FOR stake as typed. */
+    lineName: z.string(),
+    lineDescription: z.string(),
+    lineStake: z.string(),
   })
   .partial();
 
