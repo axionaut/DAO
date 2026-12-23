@@ -1,8 +1,8 @@
 # The DAO, its content types and one composer
 
 Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
-built, without the `G` shortcuts and the prefilled `?new=` fields. Owners: Saulo (product, words,
-navigation), with Jeremie.
+built, without the `G` shortcuts and the prefilled `?new=` fields. The view engine (phase 4) holds
+the quests, and the members come next. Owners: Saulo (product, words, navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
 [brainstorm/discord-notifications.md](discord-notifications.md), ADR 0098 (on-chain names keep
 their old word), and the information architecture item in
@@ -83,13 +83,16 @@ the same with stages.
 | Stage | Means | Quest | Membership | Entry |
 |---|---|---|---|---|
 | Proposed | put forward, not decided | on the list, not scheduled | nominated | submitted |
-| Scheduled | decided, not running yet | upcoming | (skipped) | (skipped) |
+| Upcoming | decided, not running yet | scheduled, its week to come | (skipped) | (skipped) |
 | Live | running | its session | a member | in the vote |
 | Ended | done | winners and payout | left, or removed | ranked, maybe a winner |
 | Declined | decided against, or withdrawn | (open point 3) | not approved | (none) |
 
 A proposal is the first stage of any content type, not a content type of its own. "Proposals"
 stops being a page.
+
+The second stage was first called Scheduled here. It is Upcoming, since the glossary's scheduled
+quest is any quest with dates, the live and the ended ones too.
 
 ### Words to settle first
 
@@ -177,6 +180,30 @@ One list engine shows every content type, the way Linear shows every issue.
   list.
 - **Views across content types.** "To decide" gathers every proposal of every content type, for
   members and admins, as Linear's triage does. "Mine" gathers what I proposed, backed or voted on.
+
+### Built (2026-12-22)
+
+- **Quests are the first content type on it**, at `/quests`. `/proposals` leads to
+  `/quests?stage=proposed`, and the menu has one item where it had two.
+- **The list is the default** (open point 5). What runs now comes first, as in Linear, then what
+  is to come, the proposals and the ended ones. An empty stage is left out of the list and keeps
+  its column on the board.
+- **What comes first in a stage** is what comes next there. The soonest to end is first among the
+  live ones, the soonest to start among the upcoming ones, the most supported among the proposals,
+  and the last to have ended among the ended ones. "Most support" and "Newest" order every stage
+  the same way.
+- **The support of a proposal shows in its row**, FOR against AGAINST. A side nobody holds counts
+  as no stake, although MultiVault locks a few wei in it when the claim is created.
+- **Nothing of the Proposals page is lost.** "Stake on several", beside Proposed, opens its
+  sliders, to split one amount between the proposals.
+- **The address keeps the stage, the search, whose quests, the layout and the order.** Changing
+  them asks the server nothing.
+- **`J` and `K`** move through the items.
+- **The page's hero and its three steps are gone**, so the quests start near the top. The guide's
+  "How a week goes" tells the steps.
+- **Not yet.** Members, values and budget lines on it. Filters by proposer's name, by my votes and
+  by members' support. The peek, which shows the item page in a panel, so it comes with it (phase
+  5). The views across content types.
 
 ## The item page
 
@@ -310,8 +337,8 @@ One source of truth per idea, as `CLAUDE.md` asks.
 3. **Declined.** Whether a proposal can be declined on-chain (an admin's AGAINST stake, or a claim
    of its own), or simply stays proposed. Linear's canceled has no equivalent today.
 4. **The item page.** One page with sections, as Linear's (recommended), or today's tabs.
-5. **The list's default.** Compact rows, as Linear's (recommended for proposals), or today's
-   quest cards, and whether the board is the default for quests.
+5. **The list's default.** Compact rows, as Linear's, or the quest cards there were, and whether
+   the board is the default for quests. Built as compact rows, to confirm.
 6. **The wallet.** At the bottom of the sidebar, with the account's face and menu (recommended),
    or in the top bar as today.
 7. **All claims.** The developers' docs (recommended), a tools page, or removed.

@@ -320,9 +320,10 @@ Run on 2026-12-12, on the uncommitted working tree of `feat/dao`.
 
 ## D22. Navigation and home
 
-- **The sidebar groups pages by purpose**: Overview (Home, Activity), Vote (Quests, Proposals,
-  Values), People (Members, Delegations), Money (Treasury, then Budget), and Admin (Schedule a
-  quest) for admins only. No "The DAO" group: the whole app is the DAO.
+- **The sidebar groups pages by purpose**: Overview (Home, Activity), Vote (Quests, Values),
+  People (Members, Delegations), Money (Treasury, then Budget), and Admin (Schedule a quest) for
+  admins only. No "The DAO" group: the whole app is the DAO. Proposals left the Vote group on
+  2026-12-22, as they are the first stage of the quests now (brainstorm, phase 4).
 - **Get started and Docs are calls to action** at the foot: Get started tinted, Docs outlined
   with an arrow, as it leaves the app's shell.
 - **Your profile is a card pinned at the bottom**: your face, Intuition name and short address

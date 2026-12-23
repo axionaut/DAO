@@ -38,7 +38,11 @@ const line = (
   },
   counter_term: {
     vaults: [
-      { total_assets: (againstTrust * ETHER).toString(), position_count: 0 },
+      {
+        total_assets: (againstTrust * ETHER).toString(),
+        // a stake has a holder
+        position_count: againstTrust > 0n ? 1 : 0,
+      },
     ],
   },
 });

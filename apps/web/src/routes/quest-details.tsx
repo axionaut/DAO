@@ -16,6 +16,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import { StageBadge } from "@/components/stage-badge";
 import { useIntuitionQuery } from "@/intuition/use-intuition-query";
+import { relativeTime } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
 import { LiveSplit } from "@/quests/live-split";
 import { adminMetaValue } from "@/quests/ontology";
@@ -38,16 +39,6 @@ const formatDate = (d: Date, timeZone?: string) =>
     timeZone,
   });
 
-/** "in 12 days", "3 weeks ago"… */
-const relative = (from: Date, to: Date) => {
-  const days = Math.round((to.getTime() - from.getTime()) / DAY);
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  const abs = Math.abs(days);
-  if (abs >= 60) return rtf.format(Math.round(days / 30), "month");
-  if (abs >= 14) return rtf.format(Math.round(days / 7), "week");
-  return rtf.format(days, "day");
-};
-
 const formatAmount = (n: number) =>
   n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
@@ -61,9 +52,9 @@ function progressOf(
   if (stage === "proposed" || !start || !end)
     return { progress: 0, caption: "Not scheduled yet" };
   if (stage === "upcoming")
-    return { progress: 0, caption: `Opens ${relative(now, start)}` };
+    return { progress: 0, caption: `Opens ${relativeTime(now, start)}` };
   if (stage === "ended")
-    return { progress: 1, caption: `Ended ${relative(now, end)}` };
+    return { progress: 1, caption: `Ended ${relativeTime(now, end)}` };
   const left = Math.max(1, Math.ceil((end.getTime() - now.getTime()) / DAY));
   return {
     progress:

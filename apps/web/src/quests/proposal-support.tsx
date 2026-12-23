@@ -1,11 +1,13 @@
 import { Link } from "react-router";
 
-import { QUEST_COLLECTION } from "@intuition-box/core/quests/constants";
-
 import { StakeDistribution } from "@/voting/stake-distribution";
 
-import { useAtomIdByLabel } from "./ontology";
-import { useQuestTriples } from "./use-quest-triples";
+import { PROPOSAL_CLAIM, useQuestSupport } from "./use-quest-support";
+
+export interface ProposalSupportProps {
+  questId: string;
+  userAddress?: string;
+}
 
 /**
  * Stake on a proposal's claim (quest, best of, Intuition.box Quest): FOR to
@@ -14,18 +16,11 @@ import { useQuestTriples } from "./use-quest-triples";
 export function ProposalSupport({
   questId,
   userAddress,
-}: {
-  questId: string;
-  userAddress?: string;
-}) {
-  const collection = useAtomIdByLabel(QUEST_COLLECTION);
-  const { triplesData, loading } = useQuestTriples({
-    questId: collection.data ?? undefined,
-    userAddress,
-  });
-  const claim = triplesData && {
-    ...triplesData,
-    triples: triplesData.triples.filter((t) => t.subject?.term_id === questId),
+}: ProposalSupportProps) {
+  const { claims, isLoading } = useQuestSupport(userAddress);
+  const claim = claims && {
+    ...claims,
+    triples: claims.triples.filter((t) => t.subject?.term_id === questId),
   };
 
   return (
@@ -41,19 +36,20 @@ export function ProposalSupport({
           </p>
         </div>
         <Link
-          to="/proposals"
+          to="/quests?stage=proposed"
           className="text-sm text-primary hover:text-primary/80"
         >
           Compare all proposals →
         </Link>
       </div>
       <div className="mt-4">
-        {collection.isLoading || loading ? (
+        {isLoading ? (
           <p className="py-6 text-muted">Loading…</p>
         ) : claim?.triples.length ? (
           <StakeDistribution
             embedded
             triplesData={claim}
+            claimHint={PROPOSAL_CLAIM}
             userAddress={userAddress}
           />
         ) : (

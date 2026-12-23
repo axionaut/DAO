@@ -15,28 +15,22 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@waveso/ui/dialog";
 import { Kbd } from "@waveso/ui/kbd";
 import {
-  BookOpen,
   ChartPie,
-  CircleUserRound,
   Flag,
   Gem,
-  House,
-  Landmark,
   LayoutGrid,
-  Link2,
   Megaphone,
-  Rocket,
   Search,
   SquarePen,
   UserPlus,
-  Users,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 
+import { useIsAdmin } from "@/quests/use-is-admin";
 import { useQuests } from "@/quests/use-quests";
 
 import { COMMAND_MENU_EVENT } from "./command-menu-trigger";
+import { NAV_GROUPS, NAV_HELP, NAV_PROFILE, openTo, type NavItem } from "./nav";
 import { useComposerHref } from "./use-composer-href";
 
 /**
@@ -57,45 +51,21 @@ interface CommandGroup {
   items: Command[];
 }
 
-const PAGES: Command[] = [
-  { value: "go-home", label: "Home", to: "/", icon: House },
-  { value: "go-activity", label: "Activity", to: "/activity", icon: Zap },
-  { value: "go-quests", label: "Quests", to: "/quests", icon: LayoutGrid },
-  {
-    value: "go-proposals",
-    label: "Proposals",
-    to: "/proposals",
-    icon: Megaphone,
-  },
-  { value: "go-values", label: "Values", to: "/values", icon: Gem },
-  { value: "go-members", label: "Members", to: "/members", icon: Users },
-  {
-    value: "go-delegations",
-    label: "Delegations",
-    to: "/delegations",
-    icon: Link2,
-  },
-  {
-    value: "go-treasury",
-    label: "Treasury",
-    to: "/treasury",
-    icon: Landmark,
-  },
-  { value: "go-budget", label: "Budget", to: "/budget", icon: ChartPie },
-  {
-    value: "go-profile",
-    label: "Profile",
-    to: "/profile",
-    icon: CircleUserRound,
-  },
-  {
-    value: "go-onboarding",
-    label: "Get started",
-    to: "/onboarding",
-    icon: Rocket,
-  },
-  { value: "go-docs", label: "Docs", to: "/docs", icon: BookOpen },
-];
+/** A page as a line of the menu. */
+const goTo = ({ to, label, icon }: NavItem): Command => ({
+  value: `go-${to}`,
+  label,
+  to,
+  icon,
+});
+
+/** The view a member looks for by name: the quests waiting for support. */
+const PROPOSALS: Command = {
+  value: "go-proposals",
+  label: "Quest proposals",
+  to: "/quests?stage=proposed",
+  icon: Megaphone,
+};
 
 /** ⌘K on a Mac, Ctrl K elsewhere, even from a field. */
 const isModK = (e: KeyboardEvent) =>
@@ -110,6 +80,12 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { quests } = useQuests({ enabled: open });
+  const { isAdmin } = useIsAdmin();
+  const pages: Command[] = [
+    ...NAV_GROUPS.flatMap((group) => openTo(group.items, isAdmin)).map(goTo),
+    PROPOSALS,
+    ...[NAV_PROFILE, ...NAV_HELP].map(goTo),
+  ];
   const create: Command[] = [
     {
       value: "new-quest",
@@ -144,7 +120,7 @@ export function CommandMenu() {
     },
   ];
   const groups: CommandGroup[] = [
-    { value: "Go to", items: PAGES },
+    { value: "Go to", items: pages },
     { value: "Create", items: create },
     {
       value: "Quests",

@@ -22,24 +22,7 @@ import {
   useSidebar,
 } from "@waveso/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@waveso/ui/tooltip";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Calendar,
-  ChartPie,
-  Gem,
-  House,
-  Landmark,
-  LayoutGrid,
-  Link2,
-  Megaphone,
-  Rocket,
-  Search,
-  SquarePen,
-  Users,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, Search, SquarePen } from "lucide-react";
 
 import { useShortcutLabel } from "@/lib/use-shortcut-label";
 import { useIsAdmin } from "@/quests/use-is-admin";
@@ -49,6 +32,7 @@ import { CommandMenu } from "./command-menu";
 import { openCommandMenu } from "./command-menu-trigger";
 import { Composer } from "./composer";
 import { LowBalanceBadge } from "./low-balance-badge";
+import { NAV_GROUPS, NAV_HELP, openTo, type NavItem } from "./nav";
 import { MainnetWarning, NetworkSwitch } from "./network-switch";
 import { SidebarProfile } from "./sidebar-profile";
 import { useComposerHref } from "./use-composer-href";
@@ -66,76 +50,11 @@ const SIDEBAR_STYLE = {
   "--sidebar-width-icon": "4rem",
 } as CSSProperties;
 
-export interface NavItem {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-  /** Where this item is the current page, when that is more than its own URL and the ones under it. */
-  current?: (path: string) => boolean;
-  adminOnly?: boolean;
-  /** A call to action stands apart from the pages: tinted, or outlined. */
-  tone?: "accent" | "outline";
-  /** The link leaves this shell: it wears an arrow. */
-  leaves?: boolean;
-}
-
 /**
  * The one way to write something new for the DAO, at the top of the menu: it
  * opens the composer over the current page, on a quest proposal.
  */
 const NEW = { label: "New proposal", icon: SquarePen } as const;
-
-/** The DAO's pages, by what a member comes for. */
-const GROUPS: Array<{ label: string; items: NavItem[] }> = [
-  {
-    label: "Overview",
-    items: [
-      { to: "/", label: "Home", icon: House, current: (path) => path === "/" },
-      { to: "/activity", label: "Activity", icon: Zap },
-    ],
-  },
-  {
-    label: "Vote",
-    items: [
-      { to: "/quests", label: "Quests", icon: LayoutGrid },
-      { to: "/proposals", label: "Proposals", icon: Megaphone },
-      { to: "/values", label: "Values", icon: Gem },
-    ],
-  },
-  {
-    label: "People",
-    items: [
-      { to: "/members", label: "Members", icon: Users },
-      { to: "/delegations", label: "Delegations", icon: Link2 },
-    ],
-  },
-  {
-    label: "Money",
-    items: [
-      { to: "/treasury", label: "Treasury", icon: Landmark },
-      { to: "/budget", label: "Budget", icon: ChartPie },
-    ],
-  },
-  // shown to admins only: a group with no item for you is left out
-  {
-    label: "Admin",
-    items: [
-      {
-        to: "/schedule",
-        label: "Schedule a quest",
-        icon: Calendar,
-        adminOnly: true,
-      },
-    ],
-  },
-];
-
-/** Help, at the foot of the menu. */
-const HELP: NavItem[] = [
-  { to: "/onboarding", label: "Get started", icon: Rocket, tone: "accent" },
-  // laid out by Fumadocs, outside this shell
-  { to: "/docs", label: "Docs", icon: BookOpen, tone: "outline", leaves: true },
-];
 
 const isCurrent = (item: NavItem, path: string) =>
   item.current
@@ -226,9 +145,9 @@ function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {GROUPS.map((group) => ({
+        {NAV_GROUPS.map((group) => ({
           ...group,
-          items: group.items.filter((item) => !item.adminOnly || isAdmin),
+          items: openTo(group.items, isAdmin),
         }))
           .filter((group) => group.items.length > 0)
           .map((group) => (
@@ -245,7 +164,7 @@ function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           {/* the two ways in for a newcomer: they stand apart from the pages */}
-          {HELP.map((item) => link(item))}
+          {NAV_HELP.map((item) => link(item))}
           {/* what is yours, last and always in view */}
           <SidebarMenuItem className="mt-1">
             <SidebarProfile

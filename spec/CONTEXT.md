@@ -14,6 +14,10 @@ _Avoid_: platform, Quest (as the app's name).
 budget, treasury.
 _Avoid_: module, section, initiative (in the app's words).
 
+**Stage**: where something members decide stands, proposed, upcoming, live or ended, in the same
+words for every content type. A proposal is a quest in its first stage.
+_Avoid_: status, phase.
+
 **Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`
 that anyone proposes and stakes FOR or AGAINST.
 _Avoid_: principle, rule.
@@ -183,6 +187,11 @@ _Avoid_: form, modal, editor.
 **Draft**: what was typed in the composer and not published yet, kept in this browser so closing
 the composer, or the tab, loses nothing. It is never on the graph, so a proposal is not a draft.
 _Avoid_: unsaved changes, local copy.
+
+**View**: the one list of a content type's items, by stage, as a list or a board. Its search,
+filters and order are kept in the page's address, so a link shares it
+(spec/brainstorm/dao-and-content-types.md).
+_Avoid_: table, grid, feed.
 
 **Command menu**: the dialog ⌘K (Ctrl K) or Search opens, to go to a page, create something in the
 composer or find a quest.

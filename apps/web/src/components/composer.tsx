@@ -19,6 +19,7 @@ import { toast } from "@waveso/ui/toast";
 
 import { ProposeClaimForm } from "@/dao/propose-claim-form";
 import { refreshAfterTx } from "@/intuition/indexer";
+import { isTyping } from "@/lib/is-typing";
 import { NominateForm } from "@/members/nominate-form";
 import { ProposeQuestForm } from "@/quests/propose-quest-form";
 import { SubmitEntry } from "@/quests/submit-entry";
@@ -46,12 +47,6 @@ const TYPES: { value: ComposerType; label: string }[] = [
 
 const isComposerType = (value: unknown): value is ComposerType =>
   TYPES.some((t) => t.value === value);
-
-/** Typing in a field, where `C` is a letter and not a shortcut. */
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /**
  * Where the typing goes when the composer opens: its first field, as in

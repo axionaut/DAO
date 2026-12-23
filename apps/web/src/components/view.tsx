@@ -1,0 +1,111 @@
+import { useRef, type ReactNode } from "react";
+
+import type { Stage } from "@intuition-box/core/dao/stage";
+import { Button } from "@waveso/ui/button";
+import { Skeleton } from "@waveso/ui/skeleton";
+
+import { useView } from "./use-view";
+import { useViewKeys } from "./use-view-keys";
+import { ViewBar } from "./view-bar";
+import { ViewBoard, type ViewBoardProps } from "./view-board";
+import { findItems, groupByStage, type ViewItem } from "./view-items";
+import { ViewList } from "./view-list";
+
+export interface ViewProps<T extends ViewItem> extends Omit<
+  ViewBoardProps<T>,
+  "groups"
+> {
+  /** What the view lists, in the plural, "quests". */
+  noun: string;
+  items: readonly T[];
+  isLoading: boolean;
+  /** The visitor's address, for what is theirs. */
+  me?: string;
+  /** What to say of a stage with no item, or of a view with none at all (null). */
+  empty: (stage: Stage | null) => ReactNode;
+}
+
+/**
+ * The one list of a content type's items (glossary, View): by stage, as a
+ * list or a board, with a search and filters kept in the address. J and K move
+ * through it.
+ */
+export function View<T extends ViewItem>({
+  noun,
+  items,
+  isLoading,
+  me,
+  empty,
+  ...layout
+}: ViewProps<T>) {
+  const [view, change] = useView();
+  const found = findItems(items, view, me);
+  const groups = groupByStage(found, view);
+  const isFiltered = view.q.trim() !== "" || view.mine !== null;
+  const hasNone = groups.every((group) => group.items.length === 0);
+  const content = useRef<HTMLDivElement>(null);
+  useViewKeys(content);
+
+  return (
+    <div className="space-y-4">
+      <ViewBar noun={noun} view={view} onChange={change} hasWallet={!!me} />
+      <div ref={content}>
+        {isLoading ? (
+          <ViewSkeleton layout={view.layout} />
+        ) : hasNone && isFiltered ? (
+          <ViewNote title={`No ${noun} match`}>
+            <p>Try other words, or look at everyone’s, in every stage.</p>
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={() => change({ q: "", mine: null, stage: null })}
+            >
+              Clear the filters
+            </Button>
+          </ViewNote>
+        ) : hasNone ? (
+          empty(items.length === 0 ? null : view.stage)
+        ) : view.layout === "board" ? (
+          <ViewBoard groups={groups} {...layout} />
+        ) : (
+          <ViewList groups={groups} {...layout} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export interface ViewNoteProps {
+  title: string;
+  children: ReactNode;
+}
+
+/** What a view says when it has no item to show. */
+export function ViewNote({ title, children }: ViewNoteProps) {
+  return (
+    <div className="rounded-lg border border-dashed border-edge px-6 py-14 text-center">
+      <p className="text-lg font-semibold text-contrast">{title}</p>
+      <div className="mt-1 text-sm text-muted">{children}</div>
+    </div>
+  );
+}
+
+/** The view's shape while its items are read. */
+function ViewSkeleton({ layout }: { layout: "list" | "board" }) {
+  if (layout === "board")
+    return (
+      <div className="flex gap-3 overflow-hidden">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-72 min-w-64 flex-1 rounded-lg" />
+        ))}
+      </div>
+    );
+  return (
+    <div className="space-y-2">
+      <Skeleton className="h-10 rounded-md" />
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-9 rounded-md" />
+      ))}
+    </div>
+  );
+}

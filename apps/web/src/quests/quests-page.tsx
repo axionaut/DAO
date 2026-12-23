@@ -1,219 +1,158 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
-import { Logomark } from "@intuition-box/ui/brand";
-import { Badge } from "@waveso/ui/badge";
+import type { Stage } from "@intuition-box/core/dao/stage";
 import { buttonVariants } from "@waveso/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@waveso/ui/card";
-import { Input } from "@waveso/ui/input";
 import { Skeleton } from "@waveso/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@waveso/ui/toggle-group";
 
-import { QuestCard } from "@/quests/quest-card";
-import { useQuests, type Quest } from "@/quests/use-quests";
+import { useComposerHref } from "@/components/use-composer-href";
+import { View, ViewNote } from "@/components/view";
+import type { StageGroup } from "@/components/view-items";
 
-type Filter = "all" | Quest["stage"];
+import { ProposalStakes } from "./proposal-stakes";
+import { QuestProperties, type QuestItem } from "./quest-properties";
+import { useQuestSupport } from "./use-quest-support";
+import { useQuests } from "./use-quests";
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "live", label: "Live" },
-  { value: "upcoming", label: "Upcoming" },
-  { value: "ended", label: "Ended" },
-  { value: "proposed", label: "Proposed" },
-];
+/** Opens the proposals with one amount to split between them, `?stage=proposed&stake=several`. */
+const STAKE_PARAM = "stake";
+const STAKE_SEVERAL = "several";
 
-const isFilter = (value: unknown): value is Filter =>
-  FILTERS.some((f) => f.value === value);
+export interface QuestsPageProps {
+  userAddress?: string;
+}
 
-const HOW = [
-  {
-    title: "One quest a week",
-    body: "A new quest goes live every week, with $250 for three winners. Anyone in the Intuition.box community can take it on.",
-  },
-  {
-    title: "Submit and vote",
-    body: "Link your work before the week ends. Every entry is a claim on the Intuition graph, and members vote on the entries to pick the winners.",
-  },
-  {
-    title: "Propose the next one",
-    body: "The first two quests come from the team. From the third on, the community proposes the quests and votes on what runs next.",
-  },
-];
+/** Every quest, from the proposals to the ones that ended, by stage. */
+export function QuestsPage({ userAddress }: QuestsPageProps) {
+  const [params] = useSearchParams();
+  const { quests, isLoading, error } = useQuests();
+  const support = useQuestSupport(userAddress);
+  const isStaking = params.get(STAKE_PARAM) === STAKE_SEVERAL;
 
-/** The quests: this week’s, the ones to come, the past ones and the proposals. */
-export function QuestsPage() {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [search, setSearch] = useState("");
+  /** The page's address with the stakes open or closed, its other params kept. */
+  const stakesHref = (isOpen: boolean) => {
+    const next = new URLSearchParams(params);
+    next.set("stage", "proposed" satisfies Stage);
+    if (isOpen) next.set(STAKE_PARAM, STAKE_SEVERAL);
+    else next.delete(STAKE_PARAM);
+    return `?${next.toString()}`;
+  };
 
-  const { quests, isLoading: isLoadingQuests, error } = useQuests();
-
-  const q = search.toLowerCase();
-  // Proposals live on their own page; the grid shows them only when asked.
-  const visible = quests.filter(
-    (quest) =>
-      (filter === "all"
-        ? quest.stage !== "proposed"
-        : quest.stage === filter) &&
-      (quest.title.toLowerCase().includes(q) ||
-        quest.description.toLowerCase().includes(q)),
+  const items: QuestItem[] = quests.map((quest) => ({
+    ...quest,
+    support: support.supportOf(quest.id),
+  }));
+  const proposed = new Set(
+    quests.filter((q) => q.stage === "proposed").map((q) => q.id),
   );
-  const loading = isLoadingQuests;
+  const claims = support.claims && {
+    ...support.claims,
+    triples: support.claims.triples.filter((t) =>
+      proposed.has(t.subject?.term_id ?? ""),
+    ),
+  };
+
+  /** Beside "Proposed": one page to weigh the proposals against each other. */
+  const stageAction = ({ stage, items: inStage }: StageGroup<QuestItem>) =>
+    stage === "proposed" &&
+    inStage.length > 1 && (
+      <Link
+        to={stakesHref(true)}
+        className={buttonVariants({ variant: "ghost", size: "xs" })}
+      >
+        Stake on several
+      </Link>
+    );
 
   return (
-    <div className="w-full pb-16">
-      <Hero />
+    <div className="w-full py-6">
+      <h1 className="text-3xl font-semibold tracking-tight text-contrast">
+        Quests
+      </h1>
+      <p className="mt-2 max-w-prose text-base leading-relaxed text-muted">
+        One quest every week, $250 for three winners. Take it on, and let the
+        community decide who wins.{" "}
+        <Link
+          to="/docs/guide/a-week"
+          className="text-contrast underline underline-offset-4"
+        >
+          How a week goes
+        </Link>
+      </p>
 
-      <section className="mt-12" aria-labelledby="quests-title">
-        <div className="flex flex-col gap-4 @4xl:flex-row @4xl:items-end @4xl:justify-between">
-          <h2
-            id="quests-title"
-            className="text-2xl font-semibold tracking-tight text-contrast"
-          >
-            Quests
-          </h2>
-          <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center">
-            <ToggleGroup
-              aria-label="Filter quests by stage"
-              size="sm"
-              // five filters are wider than a phone: they wrap instead of overflowing
-              className="max-w-full flex-wrap"
-              value={[filter]}
-              // pressing the current filter again would leave none: it stays on
-              onValueChange={([next]) => {
-                if (isFilter(next)) setFilter(next);
-              }}
-            >
-              {FILTERS.map((f) => (
-                <ToggleGroupItem key={f.value} value={f.value}>
-                  {f.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <div className="@2xl:w-64">
-              <Input
-                type="search"
-                placeholder="Search quests…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search quests"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6">
-          {loading ? (
-            <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-80 rounded-lg" />
-              ))}
-            </div>
-          ) : error ? (
-            <Empty
-              title="Quests couldn’t be loaded"
-              body="Check your connection and refresh the page."
-            />
-          ) : quests.length === 0 ? (
-            <Empty
-              title="The first quest is coming"
-              body="The first quest goes live in December. It will appear here as soon as it is scheduled."
-            />
-          ) : filter === "all" && visible.length === 0 && !search ? (
-            <Empty
-              title="No quest scheduled yet"
-              body="Proposals are open: vote for the one you want to see next."
-              action={{ to: "/proposals", label: "See the proposals" }}
-            />
-          ) : visible.length === 0 ? (
-            <Empty
-              title="No quest matches"
-              body="Try another filter or search term."
-            />
-          ) : (
-            <div className="grid gap-5 @xl:grid-cols-2 @4xl:grid-cols-3">
-              {visible.map((quest) => (
-                <Link
-                  key={quest.id}
-                  to={`/quests/${quest.id}/overview`}
-                  className="block rounded-lg focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
-                >
-                  <QuestCard quest={quest} />
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      <div className="mt-6">
+        {error ? (
+          <ViewNote title="Quests couldn’t be loaded">
+            Check your connection and refresh the page.
+          </ViewNote>
+        ) : isStaking && support.error ? (
+          <ViewNote title="The proposals’ stakes couldn’t be loaded">
+            Check your connection and refresh the page.
+          </ViewNote>
+        ) : isStaking && (isLoading || support.isLoading) ? (
+          <Skeleton className="h-72 rounded-lg" />
+        ) : isStaking && claims && claims.triples.length > 0 ? (
+          <ProposalStakes
+            claims={claims}
+            userAddress={userAddress}
+            backHref={stakesHref(false)}
+          />
+        ) : (
+          <View
+            noun="quests"
+            items={items}
+            isLoading={isLoading}
+            me={userAddress}
+            href={(quest) => `/quests/${quest.id}/overview`}
+            properties={(quest) => <QuestProperties quest={quest} />}
+            cover={(quest) => quest.image}
+            stageAction={stageAction}
+            empty={(stage) => <NoQuest stage={stage} />}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-function Hero() {
-  return (
-    <header className="relative isolate">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 -top-24 -z-10 h-225 bg-hero-glow-mint mask-b-from-55%"
-      />
-      <div className="mx-auto max-w-3xl pt-10 text-center md:pt-16">
-        <Logomark size={44} className="mx-auto text-contrast" />
-        <h1 className="mt-6 ib-title pb-2 text-5xl leading-tight font-bold tracking-tight md:text-6xl">
-          Quests
-        </h1>
-        <p className="mx-auto mt-3 max-w-xl text-lg leading-relaxed text-muted">
-          One quest every week, $250 for three winners. Take it on, and let the
-          community decide who wins.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {/* links that look like buttons: Wave UI's Button would make them role="button" */}
-          <a href="#quests-title" className={buttonVariants({ size: "lg" })}>
-            See the quests
-          </a>
-        </div>
-      </div>
+const NONE: Record<Stage, { title: string; body: string }> = {
+  proposed: {
+    title: "No proposal is waiting",
+    body: "Propose the next quest, and link its brief.",
+  },
+  upcoming: {
+    title: "No quest is scheduled",
+    body: "The most supported proposals are scheduled next.",
+  },
+  live: {
+    title: "No quest is live right now",
+    body: "The next one opens when its week starts.",
+  },
+  ended: {
+    title: "No quest has ended yet",
+    body: "Each one stays here with its results.",
+  },
+};
 
-      <ol className="mx-auto mt-10 grid max-w-4xl gap-4 @3xl:grid-cols-3">
-        {HOW.map((step, i) => (
-          <Card key={step.title} size="sm" render={<li />}>
-            <CardHeader>
-              <Badge>{i + 1}</Badge>
-              <CardTitle
-                render={({ children, ...props }) => (
-                  <h3 {...props}>{children}</h3>
-                )}
-              >
-                {step.title}
-              </CardTitle>
-              <CardDescription>{step.body}</CardDescription>
-            </CardHeader>
-          </Card>
-        ))}
-      </ol>
-    </header>
-  );
-}
-
-function Empty({
-  title,
-  body,
-  action,
-}: {
-  title: string;
-  body: string;
-  action?: { to: string; label: string };
-}) {
+/** What an empty stage says, or the whole view before the first quest (null). */
+function NoQuest({ stage }: { stage: Stage | null }) {
+  const proposeHref = useComposerHref("quest");
+  const { title, body } = stage
+    ? NONE[stage]
+    : {
+        title: "No quest yet",
+        body: "Propose the first one, and link its brief.",
+      };
   return (
-    <div className="rounded-lg border border-dashed border-edge px-6 py-14 text-center">
-      <p className="text-lg font-semibold text-contrast">{title}</p>
-      <p className="mt-1 text-sm text-muted">{body}</p>
-      {action && (
+    <ViewNote title={title}>
+      <p>{body}</p>
+      {(stage === null || stage === "proposed") && (
         <Link
-          to={action.to}
+          to={proposeHref}
           className={buttonVariants({ variant: "outline", className: "mt-4" })}
         >
-          {action.label}
+          Propose a quest
         </Link>
       )}
-    </div>
+    </ViewNote>
   );
 }

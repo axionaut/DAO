@@ -36,10 +36,10 @@ export interface Quest {
   id: string;
   title: string;
   description: string;
-  tags: string[];
   /** e.g. "250 USDC", from the quest's "total cash prize" claim */
   reward: string;
-  imgSrc: string;
+  /** its own picture, when it has one */
+  image?: string;
   startDate: string;
   endDate: string;
   /** 'UTC' when the dates are timestamp atoms: show them as UTC days (ADR 0010) */
@@ -48,6 +48,8 @@ export interface Quest {
   briefUrl?: string;
   stage: Stage;
   createdAt: string;
+  /** who proposed it: the address that made its claim */
+  proposer: string;
 }
 
 /** Schema.org Thing JSON pinned to IPFS for a quest atom. */
@@ -57,9 +59,6 @@ export type QuestIpfsData = {
   image?: string;
   url?: string;
 };
-
-/** Shown when a quest atom has no image: the intuition.box mark. */
-const DEFAULT_IMAGE = "/brand/icon-dark.svg";
 
 const IPFS_GATEWAY =
   (import.meta.env?.VITE_IPFS_GATEWAY as string | undefined) ||
@@ -164,19 +163,16 @@ export function useQuests(options: { enabled?: boolean } = {}) {
       id: subject.term_id,
       title: subject.label || ipfs?.name || "Unnamed quest",
       description: ipfs?.description || "",
-      tags: [],
       // object label is already "<amount> <ticker>"
       reward: adminMetaValue(meta, META.reward) || "",
-      imgSrc:
-        ipfsToGatewayUrl(subject.image) ||
-        ipfsToGatewayUrl(ipfs?.image) ||
-        DEFAULT_IMAGE,
+      image: ipfsToGatewayUrl(subject.image) || ipfsToGatewayUrl(ipfs?.image),
       startDate: schedule.start?.toISOString() ?? "",
       endDate: schedule.end?.toISOString() ?? "",
       timeZone: schedule.timeZone,
       briefUrl: ipfs?.url || undefined,
       stage: schedule.stage,
       createdAt: triple.created_at,
+      proposer: triple.creator_id,
     };
   });
 

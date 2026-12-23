@@ -17,7 +17,7 @@ export default [
   route("members", "routes/members.tsx"), // the members, and nominating one
   route("onboarding", "routes/onboarding.tsx"), // get started: pick your delegates
   route("profile", "routes/profile.tsx"), // your accounts, delegates and voices
-  route("proposals", "routes/proposals.tsx"), // quests no admin has scheduled yet
+  route("proposals", "routes/proposals-redirect.ts"), // the quests' first stage: on to /quests?stage=proposed
   route("propose", "routes/propose.tsx"), // moved into the composer: on to /?new=quest
   route("schedule", "routes/schedule.tsx"), // admins: schedule a quest
   route("treasury", "routes/treasury.tsx"), // the DAO's two Safes on Ethereum
@@ -25,7 +25,7 @@ export default [
   route("vote-list", "routes/vote-list.tsx"), // every claim, to vote on
 
   ...prefix("quests", [
-    index("routes/quests.tsx"), // this week's quest, the past ones and the proposals
+    index("routes/quests.tsx"), // every quest by stage, from the proposals to the ended ones
     route(":id", "routes/quest-layout.tsx", [
       index("routes/quest-tab-redirect.ts"), // a quest opens on its overview
       route("overview", "routes/quest-overview.tsx"), // the brief, the entries, the standings

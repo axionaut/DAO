@@ -19,6 +19,7 @@ import { Providers } from "@/components/providers";
 import { RootLayout, SIDEBAR_COOKIE } from "@/components/root-layout";
 import { getEnv } from "@/lib/env.server";
 import { withRequestNetwork } from "@/lib/network.server";
+import { skipQueryChanges } from "@/lib/skip-query-changes";
 import { RenderedAt } from "@/lib/use-now";
 import { readWalletState } from "@/lib/wallet-state.server";
 
@@ -103,6 +104,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     renderedAt: Date.now(),
   };
 }
+
+export const shouldRevalidate = skipQueryChanges;
 
 /**
  * The document around every page, the error page included. Paper and

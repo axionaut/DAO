@@ -10,7 +10,8 @@ const claim = (
   name: string,
   forTrust: number,
   againstTrust: number,
-  backers = [1, 0],
+  // a stake has a holder
+  backers = [1, againstTrust > 0 ? 1 : 0],
 ) =>
   ({
     term_id: id,

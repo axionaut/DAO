@@ -1,7 +1,5 @@
-import {
-  vaultOf,
-  type GetTriplesWithPositionsData,
-} from "@intuition-box/core/intuition/queries";
+import { supportOf } from "@intuition-box/core/dao/support";
+import type { GetTriplesWithPositionsData } from "@intuition-box/core/intuition/queries";
 import { formatEther } from "viem";
 
 type Claim = GetTriplesWithPositionsData["triples"][number];
@@ -18,16 +16,14 @@ export interface ClaimSupport {
 }
 
 export function claimSupport(claim: Claim): ClaimSupport {
-  const forVault = vaultOf(claim.term);
-  const againstVault = vaultOf(claim.counter_term);
+  const support = supportOf(claim);
   return {
     id: claim.term_id,
     name: claim.subject?.label ?? "",
     description: claim.subject?.value?.thing?.description || undefined,
-    for: Number(formatEther(BigInt(forVault?.total_assets ?? "0"))),
-    against: Number(formatEther(BigInt(againstVault?.total_assets ?? "0"))),
-    backers:
-      (forVault?.position_count ?? 0) + (againstVault?.position_count ?? 0),
+    for: Number(formatEther(support.for)),
+    against: Number(formatEther(support.against)),
+    backers: support.backers,
   };
 }
 
