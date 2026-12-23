@@ -94,7 +94,7 @@ export default function Profile() {
       <p className="mt-2 max-w-prose text-base leading-relaxed text-muted">
         Your accounts and who controls them, the people who vote for you when
         you don’t, the voices others gave you, and your history. Your own vote
-        stays on each quest’s Vote page.
+        stays on each quest’s page.
       </p>
 
       {/* a wallet known from the last visit is shown while it reconnects, not asked to connect again */}
