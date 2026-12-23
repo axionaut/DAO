@@ -17,6 +17,7 @@ import {
 import { useMyDelegations } from "@/delegation/use-my-delegations";
 import { VoicesICarry } from "@/delegation/voices-i-carry";
 import { useCurveId } from "@/intuition/multivault";
+import { pageMeta } from "@/lib/page-meta";
 import { useAuth } from "@/lib/use-auth";
 import { useAccountNames } from "@/members/use-account-names";
 import { ControlDashboard } from "@/profile/control-dashboard";
@@ -30,6 +31,15 @@ import { useAgentAccount } from "@/profile/use-agent-account";
 import { useAgentHandoff } from "@/profile/use-agent-handoff";
 import { useQuestMembers } from "@/quests/standings";
 import { useQuests } from "@/quests/use-quests";
+
+import type { Route } from "./+types/profile";
+
+export const meta: Route.MetaFunction = ({ matches }) =>
+  pageMeta(
+    "Profile",
+    "Your accounts and who controls them, the people who vote for you when you don’t, the voices others gave you, and your history.",
+    matches,
+  );
 
 /**
  * The profile page (spec/plan/profile.md, ADR 0015): everything a wallet

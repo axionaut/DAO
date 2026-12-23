@@ -13,10 +13,20 @@ import { getAddress, isAddress } from "viem";
 
 import { DelegationGraph } from "@/delegation/delegation-graph";
 import { useDelegationGraph } from "@/delegation/use-delegation-graph";
+import { pageMeta } from "@/lib/page-meta";
 import { useMembershipClaims } from "@/members/members";
 import { useAccountNames } from "@/members/use-account-names";
 import { useQuestMembers } from "@/quests/standings";
 import { useQuests } from "@/quests/use-quests";
+
+import type { Route } from "./+types/delegations";
+
+export const meta: Route.MetaFunction = ({ matches }) =>
+  pageMeta(
+    "Delegations",
+    "Who lends their voice to whom in the intuition.box DAO, read from the delegations published on the Intuition graph.",
+    matches,
+  );
 
 /**
  * The delegation graph: who hands its voice to whom, across every quest.
