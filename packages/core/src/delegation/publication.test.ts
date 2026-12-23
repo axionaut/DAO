@@ -450,6 +450,34 @@ describe("payload version 2: chains through the delegation account (ADRs 0041, 0
         reason: "The pin returned no ipfs:// URI",
       });
     });
+
+    it("sends only the triple when both atoms exist, nothing when the triple exists too (ADR 0014)", async () => {
+      const p = world.publication("delegation", a, b, aToB);
+      const prepare = (existing: Hex[]) =>
+        prepareManagerPublication({
+          client: vaultReads(existing).client,
+          pin: async () => URI,
+          multivault: CONFIG.multivault,
+          predicateId: PREDICATE,
+          publication: p,
+        });
+      const thing = atomIdOf(stringToHex(URI));
+      const wallet = atomIdOf(stringToHex(getAddress(b.wallet)));
+      const onlyTriple = await prepare([thing, wallet]);
+      if (onlyTriple.kind !== "ready") throw new Error("expected a plan");
+      expect(
+        onlyTriple.calls.map(
+          (c) =>
+            decodeFunctionData({ abi: multivaultV2Abi, data: c.data! })
+              .functionName,
+        ),
+      ).toEqual(["createTriples"]);
+      const triple = keccak256(concat([thing, PREDICATE, wallet]));
+      expect(await prepare([thing, wallet, triple])).toMatchObject({
+        kind: "ready",
+        calls: [],
+      });
+    });
   });
 
   describe("prepareManagerLinkPublication: (wallet, has delegation manager, L) (ADR 0053)", () => {

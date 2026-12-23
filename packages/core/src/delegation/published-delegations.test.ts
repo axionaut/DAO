@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { verifyTypedData, type Address, type Hex } from "viem";
 import { beforeAll, describe, expect, it } from "vitest";
+import { ZodError } from "zod";
 
 import * as world from "../test/manager-world";
 import { activeManager } from "./active-manager";
@@ -245,6 +246,16 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
           fault: { kind: "withdrawn" },
         },
       ]);
+    });
+
+    it("rejects an indexer response that is not the triples list", async () => {
+      const bad = {
+        ...managerCtx([]),
+        gql: async () => ({ triples: [{ term_id: "x" }] }),
+      };
+      await expect(findCarriedThroughManager(bad, b.wallet)).rejects.toThrow(
+        ZodError,
+      );
     });
   });
 
