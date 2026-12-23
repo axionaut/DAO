@@ -786,7 +786,7 @@ function SetupDialog({
   const security = useManagerSecurity();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Set up your account to vote</DialogTitle>
         </DialogHeader>

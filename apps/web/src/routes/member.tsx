@@ -1,9 +1,9 @@
-import { data, isRouteErrorResponse, Link, useRouteError } from "react-router";
+import { data, isRouteErrorResponse, useRouteError } from "react-router";
 
-import { buttonVariants } from "@waveso/ui/button";
 import { getAddress, isAddress } from "viem";
 
 import { shortAddress } from "@/components/account";
+import { ButtonLink } from "@/components/button-link";
 import { ErrorPage } from "@/components/error-page";
 import { PageTitle } from "@/components/page-title";
 import { ViewNote } from "@/components/view";
@@ -54,12 +54,9 @@ export function ErrorBoundary() {
       <h1 className="sr-only">Members</h1>
       <ViewNote title="No one at this address">
         <p>A wallet address is 0x followed by 40 characters.</p>
-        <Link
-          to="/members"
-          className={buttonVariants({ variant: "outline", className: "mt-4" })}
-        >
+        <ButtonLink to="/members" variant="outline" className="mt-4">
           See the members
-        </Link>
+        </ButtonLink>
       </ViewNote>
     </div>
   );

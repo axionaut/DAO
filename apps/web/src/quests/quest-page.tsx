@@ -1,14 +1,13 @@
 import { useReducer, type ReactNode } from "react";
-import { Link } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
 import type { AtomFull } from "@intuition-box/core/intuition/queries";
-import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 
 import { ACTIVITY_SECTION } from "@/activity/activity-section";
 import { ItemActivity } from "@/activity/item-activity";
+import { ButtonLink } from "@/components/button-link";
 import {
   ItemPage,
   ItemPageSkeleton,
@@ -186,21 +185,12 @@ function QuestActions({
 }): ReactNode {
   return (
     <>
-      {submitHref && (
-        <Link to={submitHref} className={buttonVariants()}>
-          Submit an entry
-        </Link>
-      )}
+      {submitHref && <ButtonLink to={submitHref}>Submit an entry</ButtonLink>}
       {briefUrl && (
-        <a
-          href={briefUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ variant: "outline" })}
-        >
+        <ButtonLink href={briefUrl} variant="outline">
           Read the brief
           <ArrowUpRight aria-hidden />
-        </a>
+        </ButtonLink>
       )}
     </>
   );

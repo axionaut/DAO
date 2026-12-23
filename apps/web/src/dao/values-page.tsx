@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 
-import { buttonVariants } from "@waveso/ui/button";
-
+import { ButtonLink } from "@/components/button-link";
 import { ProposedBy } from "@/components/proposed-by";
 import { SupportBar } from "@/components/support-bar";
 import { useComposerHref } from "@/components/use-composer-href";
@@ -78,15 +77,9 @@ export function ValuesPage({ userAddress }: ValuesPageProps) {
             empty={() => (
               <ViewNote title="No value proposed yet">
                 <p>Be the first to say what intuition.box stands for.</p>
-                <Link
-                  to={proposeHref}
-                  className={buttonVariants({
-                    variant: "outline",
-                    className: "mt-4",
-                  })}
-                >
+                <ButtonLink to={proposeHref} variant="outline" className="mt-4">
                   Propose a value
-                </Link>
+                </ButtonLink>
               </ViewNote>
             )}
             claims={claims}

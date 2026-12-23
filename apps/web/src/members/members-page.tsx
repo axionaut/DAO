@@ -2,8 +2,8 @@ import { Link } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
-import { buttonVariants } from "@waveso/ui/button";
 
+import { ButtonLink } from "@/components/button-link";
 import { useComposerHref } from "@/components/use-composer-href";
 import { ViewNote } from "@/components/view";
 import { StakeView } from "@/voting/stake-view";
@@ -105,12 +105,9 @@ function NoOne({ stage, href }: { stage: Stage | null; href: string }) {
           : "Anyone can say who should be a member."}
       </p>
       {stage !== "live" && (
-        <Link
-          to={href}
-          className={buttonVariants({ variant: "outline", className: "mt-4" })}
-        >
+        <ButtonLink to={href} variant="outline" className="mt-4">
           Nominate someone
-        </Link>
+        </ButtonLink>
       )}
     </ViewNote>
   );

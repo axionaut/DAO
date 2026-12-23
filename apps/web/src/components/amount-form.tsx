@@ -42,7 +42,8 @@ export function AmountForm({
             className="font-mono"
             value={amount}
             onValueChange={setAmount}
-            aria-invalid={!!parsed.problem}
+            // an empty field waits for an amount, it isn't wrong
+            aria-invalid={!!amount && !!parsed.problem}
             aria-describedby={parsed.problem ? hintId : undefined}
           />
         </Field>

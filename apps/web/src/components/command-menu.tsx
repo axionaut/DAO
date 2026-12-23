@@ -156,7 +156,7 @@ export function CommandMenu() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-lg gap-0 overflow-hidden p-0"
+        className="gap-0 overflow-hidden p-0 sm:max-w-lg"
       >
         <DialogTitle className="sr-only">Go to, create or find</DialogTitle>
         <Autocomplete items={groups} inline open autoHighlight="always">

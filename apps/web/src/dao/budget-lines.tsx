@@ -1,7 +1,4 @@
-import { Link } from "react-router";
-
-import { buttonVariants } from "@waveso/ui/button";
-
+import { ButtonLink } from "@/components/button-link";
 import { ProposedBy } from "@/components/proposed-by";
 import { SupportBar } from "@/components/support-bar";
 import { useComposerHref } from "@/components/use-composer-href";
@@ -55,15 +52,9 @@ export function BudgetLines({ userAddress }: BudgetLinesProps) {
       empty={() => (
         <ViewNote title="No budget line proposed yet">
           <p>Say what the budget should pay for, and back it.</p>
-          <Link
-            to={proposeHref}
-            className={buttonVariants({
-              variant: "outline",
-              className: "mt-4",
-            })}
-          >
+          <ButtonLink to={proposeHref} variant="outline" className="mt-4">
             Propose a budget line
-          </Link>
+          </ButtonLink>
         </ViewNote>
       )}
       claims={claims}

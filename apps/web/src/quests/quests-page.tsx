@@ -1,8 +1,8 @@
 import { Link } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
-import { buttonVariants } from "@waveso/ui/button";
 
+import { ButtonLink } from "@/components/button-link";
 import { useComposerHref } from "@/components/use-composer-href";
 import { ViewNote } from "@/components/view";
 import { StakeView } from "@/voting/stake-view";
@@ -111,12 +111,9 @@ function NoQuest({ stage }: { stage: Stage | null }) {
     <ViewNote title={title}>
       <p>{body}</p>
       {(stage === null || stage === "proposed") && (
-        <Link
-          to={proposeHref}
-          className={buttonVariants({ variant: "outline", className: "mt-4" })}
-        >
+        <ButtonLink to={proposeHref} variant="outline" className="mt-4">
           Propose a quest
-        </Link>
+        </ButtonLink>
       )}
     </ViewNote>
   );

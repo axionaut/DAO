@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 
 import { LOW_BALANCE_CASTS } from "@intuition-box/core/delegation/delegate-split";
 import { countPassedOn } from "@intuition-box/core/delegation/voices-passed-on";
@@ -10,13 +9,14 @@ import {
   ModalSection,
 } from "@intuition-box/ui/modal-layout";
 import { NoValue } from "@intuition-box/ui/no-value";
-import { Button, buttonVariants } from "@waveso/ui/button";
+import { Button } from "@waveso/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatEther, isAddressEqual, type Address, type Hex } from "viem";
 
 import { shortAddress } from "@/components/account";
-import { DEFAULT_FLOAT, fmtTrust } from "@/components/amount";
+import { DEFAULT_FLOAT, fmtTrust, trustAmount } from "@/components/amount";
 import { AmountForm } from "@/components/amount-form";
+import { ButtonLink } from "@/components/button-link";
 import { BrowserKeys, RevokeEverything } from "@/delegation/manager-security";
 import type { useAccountSetup } from "@/delegation/use-account-setup";
 import type { DelegationBudget } from "@/delegation/use-delegation-budget";
@@ -311,7 +311,8 @@ export function ControlDashboard({
                   label={keyCount === 1 ? "key" : "keys"}
                 />
                 <Figure
-                  value={state ? fmtTrust(state.keyFloat) : <NoValue />}
+                  value={state ? trustAmount(state.keyFloat) : <NoValue />}
+                  unit={state ? INTUITION.currencySymbol : undefined}
                   label="this key’s gas"
                 />
               </>
@@ -380,11 +381,12 @@ export function ControlDashboard({
                 <Figure
                   value={
                     agentRead?.key ? (
-                      fmtTrust(agentRead.key.balance)
+                      trustAmount(agentRead.key.balance)
                     ) : (
                       <NoValue />
                     )
                   }
+                  unit={agentRead?.key ? INTUITION.currencySymbol : undefined}
                   label="for its gas"
                 />
                 <Figure
@@ -478,7 +480,8 @@ export function ControlDashboard({
               state && (
                 <>
                   <Figure
-                    value={fmtTrust(state.budget)}
+                    value={trustAmount(state.budget)}
+                    unit={INTUITION.currencySymbol}
                     label="budget"
                     tone={budget?.low ? "warn" : undefined}
                   />
@@ -680,26 +683,22 @@ export function ControlDashboard({
                 <ModalSection title="Go to">
                   {/* each has its own tab: the modal closes as the page goes there */}
                   <div className="flex flex-wrap gap-2">
-                    <Link
+                    <ButtonLink
                       to="?tab=delegates#my-delegates-title"
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "xs",
-                      })}
+                      variant="outline"
+                      size="xs"
                       onClick={() => setOpen(null)}
                     >
                       My delegates <ArrowRight aria-hidden />
-                    </Link>
-                    <Link
+                    </ButtonLink>
+                    <ButtonLink
                       to="?tab=voices#voices-title"
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "xs",
-                      })}
+                      variant="outline"
+                      size="xs"
                       onClick={() => setOpen(null)}
                     >
                       Voices I carry <ArrowRight aria-hidden />
-                    </Link>
+                    </ButtonLink>
                   </div>
                 </ModalSection>
                 <RevokeEverything security={security} />

@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
 import type {
   GetTriplesWithPositionsData,
   TripleWithPositions,
 } from "@intuition-box/core/intuition/queries";
-import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 import { ArrowLeft } from "lucide-react";
 
+import { ButtonLink } from "@/components/button-link";
 import { View, ViewNote, type ViewProps } from "@/components/view";
 import type { StageGroup, ViewItem } from "@/components/view-items";
 import { readView } from "@/components/view-state";
@@ -83,12 +83,13 @@ function StakeViewContent<T extends ViewItem>({
     const stageAction = (group: StageGroup<T>) =>
       stakes[group.stage] &&
       group.items.length > 1 && (
-        <Link
+        <ButtonLink
           to={several.openHref(group.stage)}
-          className={buttonVariants({ variant: "ghost", size: "xs" })}
+          variant="ghost"
+          size="xs"
         >
           Stake on several
-        </Link>
+        </ButtonLink>
       );
     return <View {...view} stageAction={stageAction} />;
   }
@@ -111,17 +112,15 @@ function StakeViewContent<T extends ViewItem>({
   return (
     // as wide as the list of claims, so the words line up with it
     <section aria-labelledby="stakes-title" className="mx-auto max-w-4xl">
-      <Link
+      <ButtonLink
         to={several.closeHref}
-        className={buttonVariants({
-          variant: "ghost",
-          size: "sm",
-          className: "-ml-3",
-        })}
+        variant="ghost"
+        size="sm"
+        className="-ml-3"
       >
         <ArrowLeft aria-hidden />
         {said.back}
-      </Link>
+      </ButtonLink>
       <h2
         id="stakes-title"
         className="mt-3 text-xl font-semibold text-contrast"

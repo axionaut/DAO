@@ -9,11 +9,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@waveso/ui/breadcrumb";
-import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 
 import { useArrival } from "@/lib/use-arrival";
 
+import { ButtonLink } from "./button-link";
 import { PageTitle } from "./page-title";
 import { ViewNote } from "./view";
 
@@ -187,12 +187,9 @@ export function MissingItem({
             ? "Check your connection and refresh the page."
             : "The link may be cut short, or lead to the other network."}
         </p>
-        <Link
-          to={others.href}
-          className={buttonVariants({ variant: "outline", className: "mt-4" })}
-        >
+        <ButtonLink to={others.href} variant="outline" className="mt-4">
           {others.label}
-        </Link>
+        </ButtonLink>
       </ViewNote>
     </div>
   );

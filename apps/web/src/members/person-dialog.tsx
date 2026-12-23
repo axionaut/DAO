@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
-import { Button, buttonVariants } from "@waveso/ui/button";
+import { Button } from "@waveso/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +13,8 @@ import {
 import { ArrowUpRight } from "lucide-react";
 import type { Address } from "viem";
 
+import { ButtonLink } from "@/components/button-link";
 import type { DelegateReputation } from "@/delegation/use-delegate-reputation";
-import { cn } from "@/lib/misc";
 
 import { PersonReputation } from "./person-reputation";
 
@@ -66,15 +65,15 @@ export function PersonDialog({
           />
         </div>
         <DialogFooter>
-          <Link
+          <ButtonLink
             to={`/members/${address}`}
             target="_blank"
             rel="noreferrer"
-            className={cn(buttonVariants({ variant: "outline" }))}
+            variant="outline"
           >
             Open their page
             <ArrowUpRight aria-hidden />
-          </Link>
+          </ButtonLink>
         </DialogFooter>
       </DialogContent>
     </Dialog>

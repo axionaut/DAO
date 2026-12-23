@@ -1,13 +1,12 @@
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import {
   sharesOf,
   type GetTriplesWithPositionsData,
 } from "@intuition-box/core/intuition/queries";
 import { wholePercents } from "@intuition-box/core/quests/score-standings";
-import { buttonVariants } from "@waveso/ui/button";
 
+import { ButtonLink } from "@/components/button-link";
 import { useComposerHref } from "@/components/use-composer-href";
 import { ViewNote } from "@/components/view";
 import { CarriedVoices } from "@/delegation/carried-voices";
@@ -112,12 +111,9 @@ export function QuestEntries({
     ) : (
       <ViewNote title="No entry yet">
         <p>Take on the quest, and link your work.</p>
-        <Link
-          to={submitHref}
-          className={buttonVariants({ variant: "outline", className: "mt-4" })}
-        >
+        <ButtonLink to={submitHref} variant="outline" className="mt-4">
           Submit an entry
-        </Link>
+        </ButtonLink>
       </ViewNote>
     );
 

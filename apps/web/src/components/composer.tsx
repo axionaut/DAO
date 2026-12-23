@@ -155,11 +155,12 @@ export function Composer() {
   return (
     <Dialog open={type !== null} onOpenChange={(next) => !next && show(null)}>
       <DialogContent
-        className="max-h-[90vh] max-w-xl overflow-y-auto"
+        className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
         initialFocus={() => firstField(body.current)}
       >
         <DialogHeader className="flex-row items-center gap-3">
-          <DialogTitle>New</DialogTitle>
+          {/* the picker is beside it, not the close button */}
+          <DialogTitle className="pe-0">New</DialogTitle>
           <Select
             items={TYPES}
             value={type}

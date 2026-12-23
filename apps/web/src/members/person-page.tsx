@@ -1,16 +1,15 @@
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import { supportOf } from "@intuition-box/core/dao/support";
 import { INTUITION } from "@intuition-box/core/intuition/network";
 import type { TripleWithPositions } from "@intuition-box/core/intuition/queries";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
-import { buttonVariants } from "@waveso/ui/button";
 import { Skeleton } from "@waveso/ui/skeleton";
 import type { Address } from "viem";
 
 import { ACTIVITY_SECTION } from "@/activity/activity-section";
 import { ItemActivity } from "@/activity/item-activity";
+import { ButtonLink } from "@/components/button-link";
 import { updateDraft } from "@/components/composer-draft";
 import { CopyId } from "@/components/copy-id";
 import {
@@ -118,13 +117,12 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
       actions={
         isUnknown && (
           // the composer opens with them in it
-          <Link
+          <ButtonLink
             to={nominateHref}
             onClick={() => updateDraft({ account: address })}
-            className={buttonVariants()}
           >
             Nominate them
-          </Link>
+          </ButtonLink>
         )
       }
       properties={

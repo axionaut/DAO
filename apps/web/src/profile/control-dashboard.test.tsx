@@ -219,6 +219,11 @@ const render_ = (options: Parameters<typeof tree>[0] = {}) =>
 
 const card = (title: string) => screen.getByRole("region", { name: title });
 
+/** A figure of a card, by its label, unit included. */
+const figure = (title: string, label: string) =>
+  within(card(title)).getByText(label, { selector: "dt" }).nextElementSibling
+    ?.textContent;
+
 /** Opens a card's modal: the dialog, to query. */
 const manage = (title: string) => {
   fireEvent.click(
@@ -252,9 +257,7 @@ describe("ControlDashboard: who controls what, one card per account (ADR 0080)",
         /Your wallet owns the voting account and signs for the delegation account/,
       ),
     ).toBeTruthy();
-    expect(
-      within(card("Voting account")).getByText(/^35 t?TRUST$/),
-    ).toBeTruthy();
+    expect(figure("Voting account", "budget")).toMatch(/^35 t?TRUST$/);
     expect(
       within(card("Delegation account")).getByText(
         (_, el) =>
@@ -376,11 +379,8 @@ describe("ControlDashboard: who controls what, one card per account (ADR 0080)",
   it("shows an active agent: what its key holds, what it sent, and how to stop it", async () => {
     render_({ agent: "active" });
     const closed = within(card("Agent"));
-    const figure = (label: string) =>
-      closed.getByText(label, { selector: "dt" }).nextElementSibling
-        ?.textContent;
-    expect(figure("for its gas")).toMatch(/^0\.25 t?TRUST$/);
-    expect(figure("transactions")).toBe("7");
+    expect(figure("Agent", "for its gas")).toMatch(/^0\.25 t?TRUST$/);
+    expect(figure("Agent", "transactions")).toBe("7");
     // no limits here: they are in the agent delegation account
     expect(closed.queryByText("days left")).toBeNull();
     const dialog = manage("Agent");
@@ -404,11 +404,8 @@ describe("ControlDashboard: who controls what, one card per account (ADR 0080)",
     render_({ agent: "active" });
     const closed = within(card("Agent delegation account"));
     expect(closed.getByText(/Only your wallet owns it/)).toBeTruthy();
-    const figure = (label: string) =>
-      closed.getByText(label, { selector: "dt" }).nextElementSibling
-        ?.textContent;
-    expect(figure("limit in force")).toBe("1");
-    expect(figure("days left")).toBe("20");
+    expect(figure("Agent delegation account", "limit in force")).toBe("1");
+    expect(figure("Agent delegation account", "days left")).toBe("20");
     const dialog = manage("Agent delegation account");
     // the limits in force, and the code to hand the agent
     expect(
