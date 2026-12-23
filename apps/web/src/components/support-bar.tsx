@@ -17,14 +17,14 @@ const short = (wei: bigint) =>
     maximumSignificantDigits: 3,
   });
 
-/** The sides that hold something, "0.189 FOR, 0.0196 AGAINST". */
+/** The sides that hold something, "0.189 FOR, 0.0196 AGAINST", each kept on one line. */
 const sidesOf = (
   { for: pro, against }: Support,
   amount: (wei: bigint) => string,
 ) =>
   [
-    pro > 0n && `${amount(pro)} FOR`,
-    against > 0n && `${amount(against)} AGAINST`,
+    pro > 0n && `${amount(pro)}\u00a0FOR`,
+    against > 0n && `${amount(against)}\u00a0AGAINST`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -70,7 +70,11 @@ function Stakes({ support }: { support: Support }) {
           style={{ width: `${forPercent(support)}%` }}
         />
       </span>
-      <span className="tabular-nums" title={sidesOf(support, fmtTrust)}>
+      {/* where both sides don't fit, as in an item's panel, the second goes under the first */}
+      <span
+        className="whitespace-normal tabular-nums"
+        title={sidesOf(support, fmtTrust)}
+      >
         {sidesOf(support, short)}
       </span>
       {support.mine && (
