@@ -1,7 +1,7 @@
 # The DAO, its content types and one composer
 
 Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
-built, without the `G` shortcuts and the prefilled `?new=` fields. The view engine (phase 4) holds
+built, without the prefilled `?new=` fields. The view engine (phase 4) holds
 the quests, the members, the values and the budget lines. The item page (phase 5) holds the quests,
 the values and the budget lines. Owners: Saulo (product, words, navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
@@ -274,6 +274,13 @@ own.
 The shortcuts show in the menu beside each line, with Wave UI's `Kbd`. `C` opens the composer,
 `⌘K` the menu and `/` search. `G` then a letter goes somewhere (`G Q` quests, `G M` members), `J`
 and `K` move in a list, and `?` lists them all.
+
+### Built (2026-12-24)
+
+- **Go to, create and find a quest**, and every shortcut above (ADR 0177). `/` goes to the search of
+  the list on the page, and opens the menu where there is none. A letter that acts by itself can be
+  turned off in the list `?` opens.
+- **Not yet.** People in the search, and the actions (the wallet, the theme, copy my address).
 
 ## The inbox
 

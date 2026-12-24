@@ -18,6 +18,8 @@ export interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
+  /** The shortcut that goes there: G, then a letter of its own. */
+  keys?: readonly string[];
   /** Where this item is the current page, when that is more than its own URL and the ones under it. */
   current?: (path: string) => boolean;
   /** A call to action stands apart from the pages: tinted, or outlined. */
@@ -31,29 +33,40 @@ export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: "Overview",
     items: [
-      { to: "/", label: "Home", icon: House, current: (path) => path === "/" },
-      { to: "/activity", label: "Activity", icon: Zap },
+      {
+        to: "/",
+        label: "Home",
+        icon: House,
+        keys: ["G", "H"],
+        current: (path) => path === "/",
+      },
+      { to: "/activity", label: "Activity", icon: Zap, keys: ["G", "A"] },
     ],
   },
   {
     label: "Vote",
     items: [
-      { to: "/quests", label: "Quests", icon: LayoutGrid },
-      { to: "/values", label: "Values", icon: Gem },
+      { to: "/quests", label: "Quests", icon: LayoutGrid, keys: ["G", "Q"] },
+      { to: "/values", label: "Values", icon: Gem, keys: ["G", "V"] },
     ],
   },
   {
     label: "People",
     items: [
-      { to: "/members", label: "Members", icon: Users },
-      { to: "/delegations", label: "Delegations", icon: Link2 },
+      { to: "/members", label: "Members", icon: Users, keys: ["G", "M"] },
+      {
+        to: "/delegations",
+        label: "Delegations",
+        icon: Link2,
+        keys: ["G", "D"],
+      },
     ],
   },
   {
     label: "Money",
     items: [
-      { to: "/treasury", label: "Treasury", icon: Landmark },
-      { to: "/budget", label: "Budget", icon: ChartPie },
+      { to: "/treasury", label: "Treasury", icon: Landmark, keys: ["G", "T"] },
+      { to: "/budget", label: "Budget", icon: ChartPie, keys: ["G", "B"] },
     ],
   },
 ];
@@ -63,6 +76,7 @@ export const NAV_PROFILE: NavItem = {
   to: "/profile",
   label: "Profile",
   icon: CircleUserRound,
+  keys: ["G", "P"],
 };
 
 /** Help, at the foot of the sidebar. */
