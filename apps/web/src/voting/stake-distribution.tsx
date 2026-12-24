@@ -42,7 +42,14 @@ import {
   type OpRun,
   type OpStep,
 } from "./pending-operations-panel";
-import { heldShares, heldVote, planVote, type HeldVote } from "./plan-vote";
+import {
+  carryOver,
+  heldShares,
+  heldVote,
+  planVote,
+  type HeldVote,
+  type Vote,
+} from "./plan-vote";
 import { sortItems } from "./sort-items";
 import { StillSyncing } from "./still-syncing";
 import {
@@ -209,15 +216,21 @@ export const StakeDistribution = ({
   const [debouncedSliderValues, setDebouncedSliderValues] = useState(
     held.split,
   );
-  // whose vote was sent in part or not at all: it stays in the form, to be
-  // sent again
-  const [unfinishedBy, setUnfinishedBy] = useState<string>();
-  const isUnfinished = !!userAddress && unfinishedBy === userAddress;
+  // whether the vote was sent in part or not at all: it stays in the form, to
+  // be sent again
+  const [isUnfinished, setIsUnfinished] = useState(false);
+
+  // whose vote it is: another account opens on its own, and one who connects
+  // keeps what they set before
+  const [account, setAccount] = useState(userAddress);
+  const isAnother = !!account && !!userAddress && account !== userAddress;
+  if (userAddress && account !== userAddress) setAccount(userAddress);
 
   // A perspective fills the sliders with its votes, once they are read; the
   // visitor then adjusts and submits. One's own vote also fills the total, and
   // follows what is held: a stake that landed, less its fee, leaves nothing to
-  // add, and one redeemed isn't staked again.
+  // add, and one redeemed isn't staked again. An unfinished vote follows it too,
+  // in any perspective, on the claims the visitor didn't touch.
   const presetKey = ranking?.key ?? "mine";
   const isOwnVote = presetKey === "mine";
   const split = isOwnVote ? held.split : ranking?.preset;
@@ -225,15 +238,29 @@ export const StakeDistribution = ({
     perspective: string;
     from: HeldVote;
   } | null>(null);
-  if (
-    split &&
-    (filled?.perspective !== presetKey ||
-      (isOwnVote && !isUnfinished && filled.from.key !== held.key))
-  ) {
-    setFilled({ perspective: presetKey, from: held });
-    if (isOwnVote) setEthAmount(held.total);
-    setSliderValues(split);
-    setDebouncedSliderValues(split);
+  const fill = (vote: Vote, from: HeldVote) => {
+    setFilled({ perspective: presetKey, from });
+    setEthAmount(vote.total);
+    setSliderValues(vote.split);
+    setDebouncedSliderValues(vote.split);
+  };
+  const isNew = filled?.perspective !== presetKey || isAnother;
+  const hasMoved = !!filled && filled.from.key !== held.key;
+  const { problem } = parseAmount(ethAmount);
+  if (hasMoved && isUnfinished && !isAnother) {
+    // not off a total that is being typed
+    if (!problem) {
+      const set = { total: ethAmount, split: sliderValues };
+      const { vote, from } = carryOver(set, filled.from, held);
+      fill(vote, from);
+    }
+  } else if (split && (isNew || (isOwnVote && hasMoved))) {
+    // a perspective keeps the visitor's total
+    const total = isOwnVote || isAnother ? held.total : ethAmount;
+    fill({ total, split }, held);
+    setIsUnfinished(false);
+  } else if (hasMoved) {
+    setFilled({ ...filled, from: held });
   }
 
   const sliderSubject = useRef(new Subject<{ id: string; value: number }>());
@@ -351,8 +378,7 @@ export const StakeDistribution = ({
   }, [sliderValues]);
 
   const minDeposit = protocolConfig?.minDeposit ?? 0n;
-  // a vote sent in part is compared with what is held now, not with that start
-  const from = isOwnVote && !isUnfinished ? filled?.from : undefined;
+  const from = isOwnVote ? filled?.from : undefined;
   const plan = useMemo(
     () =>
       planVote({
@@ -371,7 +397,10 @@ export const StakeDistribution = ({
   const closeRun = useCallback(() => setRun(null), []);
   const running = run?.status === "running";
   // Until the page shows what was sent, the plan would offer it once more.
-  const { isBehind, waitFor } = useCatchUp(held.key);
+  const { behind, follow } = useCatchUp(userAddress);
+  const isBehind = data.some(
+    ({ id, counterTermId }) => behind.has(id) || behind.has(counterTermId),
+  );
   const checkHeld = useHeldCheck();
   // Not connected: the button opens the wallet modal instead of submitting.
   const needsWallet = !authenticated || !userAddress;
@@ -424,11 +453,10 @@ export const StakeDistribution = ({
       return;
     }
     setTopUp(null);
-    setUnfinishedBy(userAddress);
+    setIsUnfinished(true);
 
-    // Snapshot the plan, and what it comes from: positions refetch while this runs.
+    // Snapshot the plan: positions refetch while this runs.
     const snapshot = plan;
-    const from = held.key;
     const steps: OpStep[] = [];
     if (snapshot.redeems.length > 0) {
       steps.push({
@@ -458,8 +486,15 @@ export const StakeDistribution = ({
           },
       );
 
+    /** Closes the claims a part of the vote is on until the page shows it. */
+    const followOn = (hash: Hex, lines: ReadonlyArray<{ termId: Hex }>) =>
+      follow({
+        hash,
+        by: userAddress,
+        termIds: lines.map(({ termId }) => termId),
+      });
+
     let current: OpStep["key"] = steps[0].key;
-    const hashes: string[] = [];
     try {
       patch(current, { status: "signing", detail: "Checking what you hold…" });
       await checkHeld(heldShares(data));
@@ -470,12 +505,13 @@ export const StakeDistribution = ({
           snapshot.redeems.map(({ termId, shares }) => ({ termId, shares })),
           undefined,
           {
-            onSubmitted: (h) =>
-              patch("withdraw", { status: "confirming", hash: h }),
+            onSubmitted: (h) => {
+              followOn(h, snapshot.redeems);
+              patch("withdraw", { status: "confirming", hash: h });
+            },
           },
         );
         patch("withdraw", { status: "done", hash });
-        hashes.push(hash);
       }
       // 2) then the new / increased votes: through this browser's key when it can (ADR 0070)
       if (snapshot.deposits.length > 0) {
@@ -497,10 +533,11 @@ export const StakeDistribution = ({
         const byWallet = async (reason: string) => {
           patch("deposit", { status: "signing", detail: reason || undefined });
           const { hash } = await depositBatch(lines, undefined, {
-            onSubmitted: (h) =>
-              patch("deposit", { status: "confirming", hash: h }),
+            onSubmitted: (h) => {
+              followOn(h, lines);
+              patch("deposit", { status: "confirming", hash: h });
+            },
           });
-          hashes.push(hash);
           return hash;
         };
         if (prep.kind === "top-up") {
@@ -539,7 +576,7 @@ export const StakeDistribution = ({
           });
           const outcome = castOutcome(await prep.cast());
           if (!outcome.ok) throw new Error(outcome.message);
-          hashes.push(outcome.hash);
+          followOn(outcome.hash, lines);
           // a carrier's own lines its budget cannot pay go from the wallet (ADR 0061)
           patch("deposit", {
             status: "done",
@@ -550,7 +587,7 @@ export const StakeDistribution = ({
         }
       }
       setRun((prev) => prev && { ...prev, status: "done" });
-      setUnfinishedBy(undefined);
+      setIsUnfinished(false);
     } catch (error) {
       console.error("Error in handleSubmit:", error);
       const e = error as {
@@ -577,10 +614,8 @@ export const StakeDistribution = ({
           }),
         };
       });
-    } finally {
-      // part of a vote may have landed; with nothing sent, it may be the page that is behind
-      if (hashes.length > 0) waitFor({ hashes, from });
-      else await readHeldAgain(queryClient);
+      // it may be the page that is behind
+      await readHeldAgain(queryClient);
     }
   };
 
@@ -643,7 +678,6 @@ export const StakeDistribution = ({
         : slider < 0
           ? ClaimPosition.claimAgainst
           : null;
-    const { problem } = parseAmount(ethAmount);
     const [deposit] = plan.deposits;
     const [redeem] = plan.redeems;
     const isBlocked = !!problem || isTooSmall;

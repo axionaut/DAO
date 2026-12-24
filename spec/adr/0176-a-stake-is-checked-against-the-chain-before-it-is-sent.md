@@ -4,8 +4,8 @@
 **Date:** 2026-12-24
 **Extends:** 0175 (a vote is sent as it is shown, or not at all)
 **Details:** `apps/web/src/voting/use-held-check.ts`, `apps/web/src/voting/use-catch-up.ts`,
-`apps/web/src/voting/still-syncing.tsx`, `heldShares` in `apps/web/src/voting/plan-vote.ts`,
-`apps/web/src/intuition/use-intuition-query.ts`
+`apps/web/src/voting/still-syncing.tsx`, `carryOver` in `apps/web/src/voting/plan-vote.ts`,
+`settle` in `apps/web/src/intuition/multivault.ts`, `apps/web/src/intuition/use-intuition-query.ts`
 
 ## Context
 
@@ -20,14 +20,28 @@ open in another tab could do the same.
 When a later read failed, most lists also gave way to "couldn't be loaded", and the sliders that were set and not
 sent went with them (reported by chenyiheng162-byte on PR 106).
 
+A first version told that a vote had landed by what was held afterwards. Its review, on PR 116, showed what that
+misses. A transaction nobody could say had landed was forgotten, and could be sent again. One cancelled in the
+wallet, or sent from another account, left the form waiting for a holding that never changed. And a vote the check
+had stopped came back with a withdrawal of the stake made in the other tab, on a claim nobody had touched.
+
 ## Decision
 
 - **Nothing is sent from an old holding.** Before the wallet or the browser key is asked, the app reads from the
-  chain what the wallet holds on every claim of the form, on both sides, in one request. Any difference stops the
-  vote, which says so and stays in the form. Redeeming a stake is checked the same way.
-- **The form stays closed until the page shows what was sent**, also when only part of a vote landed. The page looks
-  again after 3 seconds, then every 15, and reads only what the wallet holds. After 10 seconds the form says why it
-  waits.
+  chain what the wallet holds on every claim of the form, on both sides: one request for a claim or a short list,
+  4 for 250 claims. Any difference stops the vote, which says so and stays in the form. Redeeming a stake is checked
+  the same way.
+- **A claim is closed from the moment something is sent on it until the page shows it.** The app follows the
+  transaction itself: what became of it, then the indexer having it, then the page reading it again. This goes for a
+  vote and for "Redeem now", on every page that shows the claim, and for the wallet that sent it alone. After 10
+  seconds the form says why it waits.
+- **A transaction nobody can say has landed keeps its claims closed**, since it still may. The app looks for it every
+  15 seconds. One the chain refused, or that was cancelled in the wallet, opens them again.
+- **A vote that wasn't sent, or not all of it, moves onto what is held now**, in any perspective. A claim nobody
+  touched follows its holding, any other keeps the stake set on it, and the total moves with them. The form shows all
+  there will be on the list, as ADR 0175 has it, and a claim nobody touched is never redeemed nor staked on again.
+- **One's own vote stays one's own.** Another account opens on its own, and taking out the last stake doesn't put
+  everyone's vote in its place, which would offer to stake again.
 - **A read that fails leaves what was there.** A view says it couldn't be loaded only when it has nothing to show.
   `useIntuitionQuery` decides it, so every view does the same.
 
@@ -36,6 +50,12 @@ The indexer and the chain gave the same shares for 2,420 holdings on testnet and
 
 ## Alternatives considered
 
+- **Telling that a vote landed by what is held**, as the first version did. What is held can change for another
+  reason, or not change at all.
+- **Keeping what was sent in the form.** It would be forgotten on leaving the page, and a claim is on several: its
+  list, its own page and the panel beside the list.
+- **Keeping it in the browser's storage**, for a reload to find it. A transaction the wallet dropped would then close
+  a claim for good.
 - **Showing the holding the chain gives.** The form would be right at once, but not the totals and the activity
   around it. That is two sources to bring together, for a wait that usually takes a few seconds.
 - **Reading every holding from the chain.** A list has up to 250 claims, and the RPC limits requests.
@@ -45,8 +65,12 @@ The indexer and the chain gave the same shares for 2,420 holdings on testnet and
 ## Consequences
 
 - A vote waits for the RPC to answer before it is sent. It did already, to know the shares it gets.
-- A new form that plans from what is held goes through `useHeldCheck`.
+- A new form that plans from what is held goes through `useHeldCheck`, and gives `useCatchUp` what it sends.
 - A vote a delegate casts for someone changes what they hold. A vote being set on a page that doesn't show it yet
   is stopped too, which is right.
-- When a transaction is sent and its receipt never comes, the form opens again. The check then stops a second one
-  as soon as the first has landed.
+- Intuition's nodes know a transaction once it is in a block, usually within a second. One the wallet dropped, or
+  cancelled before that, can't be told from one still to come. Its claims stay closed until the page is reloaded, and
+  the form says so.
+- A reload forgets what was sent, and another tab never knew. Until it is in a block the check can't see it either,
+  so there it could still be sent twice.
+- A second try through the browser key takes the same nonce as one that hasn't landed, so only one of them can.

@@ -1,53 +1,58 @@
-import { useEffect, useState } from "react";
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { Hex } from "viem";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { refreshAfterTx } from "@/intuition/indexer";
+import { useMultivault } from "@/intuition/multivault";
 
-import { readHeldAgain, refreshAfterTx } from "@/intuition/indexer";
-
-/** How long until each look, the last one again and again: at once, a moment later, then without wearing the indexer out. */
-const LOOKS_MS = [0, 3_000, 15_000];
-/** How long the first look waits for the indexer to have the transactions. */
-const PATIENCE_MS = 15_000;
-
-/** What was sent, and what the page said was held before. */
-export interface Sent {
-  hashes: string[];
-  /** The `key` of the held vote it was planned from. */
-  from: string;
+/** A transaction that changes what a wallet holds. */
+export interface SentStake {
+  hash: Hex;
+  /** The wallet that sent it: another account has nothing to wait for. */
+  by: string;
+  /** The terms it stakes on, or redeems from. */
+  termIds: Hex[];
 }
 
+const SENT_STAKE = ["sent-stake"];
+
 /**
- * Whether the page is behind what the wallet has just sent. It shows what the
+ * What a wallet has sent and the page doesn't show yet. The page shows what the
  * indexer has, a few seconds after the chain, and longer when the indexer is
  * slow or can't be reached. Until then what it says is held is old, and the
- * same stake would be offered again. It looks until it shows.
+ * same stake would be offered again. The query client keeps it, so it holds on
+ * every page that shows the claim, and after leaving the one it was sent from.
  */
-export function useCatchUp(heldKey: string) {
+export function useCatchUp(account: string | undefined) {
   const queryClient = useQueryClient();
-  const [sent, setSent] = useState<(Sent & { looks: number }) | null>(null);
-  // a vote sent in two parts shows in two parts: the first look waits for the last one
-  const isBehind = !!sent && (sent.looks === 0 || sent.from === heldKey);
-  if (sent && !isBehind) setSent(null);
+  const { settle } = useMultivault();
 
-  useEffect(() => {
-    if (!sent) return;
-    let isOver = false;
-    const look = async () => {
-      if (sent.looks > 0) await readHeldAgain(queryClient);
-      else await refreshAfterTx(queryClient, sent.hashes, PATIENCE_MS);
-      if (!isOver) setSent({ ...sent, looks: sent.looks + 1 });
-    };
-    const wait = LOOKS_MS[Math.min(sent.looks, LOOKS_MS.length - 1)];
-    const timer = setTimeout(() => void look(), wait);
-    return () => {
-      isOver = true;
-      clearTimeout(timer);
-    };
-  }, [sent, queryClient]);
+  const { mutate: follow } = useMutation({
+    mutationKey: SENT_STAKE,
+    // pending until the page has read what it changed, or it can't land any more
+    mutationFn: async ({ hash }: SentStake) => {
+      const outcome = await settle(hash);
+      if (outcome.kind === "landed")
+        await refreshAfterTx(queryClient, [outcome.hash], Infinity);
+    },
+  });
+
+  const sent = useMutationState({
+    filters: { mutationKey: SENT_STAKE, status: "pending" },
+    // only `follow` has this key
+    select: ({ state }) => state.variables as SentStake,
+  });
+  const behind: ReadonlySet<string> = new Set(
+    sent.flatMap(({ by, termIds }) => (by === account ? termIds : [])),
+  );
 
   return {
-    isBehind,
-    /** Call it with what has landed. */
-    waitFor: (landed: Sent) => setSent({ ...landed, looks: 0 }),
+    /** The terms it changes the stake on, which the page still shows as it was. */
+    behind,
+    /** Call it as soon as something is sent. */
+    follow,
   };
 }

@@ -15,9 +15,10 @@ import { formatEther, type Hex } from "viem";
 
 import { parseAmount } from "@/components/amount";
 import { AmountInput } from "@/components/amount-input";
-import { refreshAfterTx } from "@/intuition/indexer";
+import { readHeldAgain } from "@/intuition/indexer";
 import { useMultivault } from "@/intuition/multivault";
 
+import { useCatchUp } from "./use-catch-up";
 import { useHeldCheck } from "./use-held-check";
 
 interface RedeemStakeModalProps {
@@ -53,6 +54,9 @@ export function RedeemStakeModal({
   const amount = parseAmount(typed);
   const { redeem, isPending: awaitingWallet } = useMultivault();
   const checkHeld = useHeldCheck();
+  // Until the page shows what was sent, this would redeem it once more.
+  const { behind, follow } = useCatchUp(userAddress);
+  const isBehind = behind.has(termId);
   const [isRedeeming, setIsRedeeming] = useState(false);
   const queryClient = useQueryClient();
 
@@ -75,6 +79,8 @@ export function RedeemStakeModal({
       return;
     }
 
+    // it stays open only to try again what the wallet refused
+    let isOver = true;
     try {
       setIsRedeeming(true);
       // the same part of the shares as of the value, in whole numbers; all of it is "max"
@@ -84,10 +90,14 @@ export function RedeemStakeModal({
           : (shares * amount.wei) / maxStakeWei;
 
       await checkHeld([{ termId, shares }]);
-      const { hash } = await redeem(termId, sharesToRedeem);
+      isOver = false;
+      await redeem(termId, sharesToRedeem, undefined, {
+        onSubmitted: (hash) => {
+          isOver = true;
+          follow({ hash, by: userAddress, termIds: [termId] });
+        },
+      });
       toast.success("Stake redeemed");
-      onClose();
-      await refreshAfterTx(queryClient, [hash]);
     } catch (error) {
       console.error("Error redeeming stake:", error);
       toast.error(
@@ -95,8 +105,11 @@ export function RedeemStakeModal({
           ? ((error as { shortMessage?: string }).shortMessage ?? error.message)
           : "Redeem failed",
       );
+      // it may be the page that is behind
+      void readHeldAgain(queryClient);
     } finally {
       setIsRedeeming(false);
+      if (isOver) onClose();
     }
   };
 
@@ -109,6 +122,7 @@ export function RedeemStakeModal({
     !userAddress ||
     userAddress === "undefined" ||
     isPending ||
+    isBehind ||
     !!amount.problem ||
     amount.wei > maxStakeWei;
 
@@ -162,7 +176,11 @@ export function RedeemStakeModal({
               Cancel
             </Button>
             <Button onClick={handleRedeem} disabled={isDisabled}>
-              {isPending ? "Redeeming…" : "Redeem stake"}
+              {isPending
+                ? "Redeeming…"
+                : isBehind
+                  ? "Syncing your stake…"
+                  : "Redeem stake"}
             </Button>
           </div>
         </div>

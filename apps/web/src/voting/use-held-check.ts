@@ -22,7 +22,7 @@ export function useHeldCheck() {
     async (held: readonly HeldShares[]) => {
       if (!address) throw new Error("Connect a wallet first");
       const client = delegationClient();
-      // the client folds them into one request
+      // the client folds them into a few requests, 4 for 250 claims
       const real = await Promise.all(
         held.map(({ termId }) =>
           client.readContract({

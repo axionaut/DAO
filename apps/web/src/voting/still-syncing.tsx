@@ -24,7 +24,7 @@ export function StillSyncing({ isCentered }: StillSyncingProps) {
       className={`text-sm text-contrast empty:hidden ${isCentered ? "text-center" : ""}`}
     >
       {isLate &&
-        "What you sent went through, but it doesn’t show here yet. You can change it once it does."}
+        "What you sent doesn’t show here yet. You can change it once it does, or reload the page if you cancelled it."}
     </p>
   );
 }
