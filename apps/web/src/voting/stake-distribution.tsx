@@ -25,7 +25,7 @@ import { BrowserKeys } from "@/delegation/manager-security";
 import { useAccountSetup } from "@/delegation/use-account-setup";
 import { needsRecovery } from "@/delegation/use-manager-security";
 import { useManagerSecurity } from "@/delegation/use-manager-security";
-import { refreshAfterTx } from "@/intuition/indexer";
+import { readHeldAgain } from "@/intuition/indexer";
 import { useMultivault, useProtocolConfig } from "@/intuition/multivault";
 import { useAuth } from "@/lib/use-auth";
 import { useQuestAtom } from "@/quests/use-quests";
@@ -42,8 +42,9 @@ import {
   type OpRun,
   type OpStep,
 } from "./pending-operations-panel";
-import { heldVote, planVote, type HeldVote } from "./plan-vote";
+import { heldShares, heldVote, planVote, type HeldVote } from "./plan-vote";
 import { sortItems } from "./sort-items";
+import { StillSyncing } from "./still-syncing";
 import {
   type ClaimHint,
   ClaimPosition,
@@ -51,6 +52,8 @@ import {
   type VoteItem,
 } from "./types";
 import { UnderMinimum } from "./under-minimum";
+import { useCatchUp } from "./use-catch-up";
+import { useHeldCheck } from "./use-held-check";
 import { castOutcome, useOwnVote } from "./use-own-vote";
 import { VotingPageView } from "./voting-page-view";
 
@@ -367,9 +370,9 @@ export const StakeDistribution = ({
   const [run, setRun] = useState<OpRun | null>(null);
   const closeRun = useCallback(() => setRun(null), []);
   const running = run?.status === "running";
-  // After a successful update the indexer needs a few seconds to show the new
-  // positions; until then the plan would show the same changes as still pending.
-  const [syncing, setSyncing] = useState(false);
+  // Until the page shows what was sent, the plan would offer it once more.
+  const { isBehind, waitFor } = useCatchUp(held.key);
+  const checkHeld = useHeldCheck();
   // Not connected: the button opens the wallet modal instead of submitting.
   const needsWallet = !authenticated || !userAddress;
   const canSubmit = needsWallet
@@ -379,12 +382,12 @@ export const StakeDistribution = ({
       totalAbsoluteValue <= 100 &&
       !isPending &&
       !running &&
-      !syncing;
+      !isBehind;
   const hasPositions = data.some((item) => !!item.userShares);
 
   const submitLabel = (() => {
     if (needsWallet) return "Connect wallet to vote";
-    if (syncing) return "Syncing your new positions…";
+    if (isBehind) return "Syncing your new positions…";
     if (isAmountMissing) return "Enter an amount";
     if (totalAbsoluteValue > 100)
       return `${totalAbsoluteValue}% allocated (max 100%)`;
@@ -423,8 +426,9 @@ export const StakeDistribution = ({
     setTopUp(null);
     setUnfinishedBy(userAddress);
 
-    // Snapshot the plan: positions refetch while this runs.
+    // Snapshot the plan, and what it comes from: positions refetch while this runs.
     const snapshot = plan;
+    const from = held.key;
     const steps: OpStep[] = [];
     if (snapshot.redeems.length > 0) {
       steps.push({
@@ -454,13 +458,14 @@ export const StakeDistribution = ({
           },
       );
 
-    let current: OpStep["key"] | null = null;
+    let current: OpStep["key"] = steps[0].key;
     const hashes: string[] = [];
     try {
+      patch(current, { status: "signing", detail: "Checking what you hold…" });
+      await checkHeld(heldShares(data));
       // 1) withdrawals first: frees funds and clears the old side of a flip
       if (snapshot.redeems.length > 0) {
-        current = "withdraw";
-        patch("withdraw", { status: "signing" });
+        patch("withdraw", { status: "signing", detail: undefined });
         const { hash } = await redeemBatch(
           snapshot.redeems.map(({ termId, shares }) => ({ termId, shares })),
           undefined,
@@ -546,13 +551,6 @@ export const StakeDistribution = ({
       }
       setRun((prev) => prev && { ...prev, status: "done" });
       setUnfinishedBy(undefined);
-      // Wait until the indexer has the transactions, then re-read everything.
-      setSyncing(true);
-      try {
-        await refreshAfterTx(queryClient, hashes);
-      } finally {
-        setSyncing(false);
-      }
     } catch (error) {
       console.error("Error in handleSubmit:", error);
       const e = error as {
@@ -580,7 +578,9 @@ export const StakeDistribution = ({
         };
       });
     } finally {
-      await queryClient.invalidateQueries({ queryKey: ["intuition"] });
+      // part of a vote may have landed; with nothing sent, it may be the page that is behind
+      if (hashes.length > 0) waitFor({ hashes, from });
+      else await readHeldAgain(queryClient);
     }
   };
 
@@ -603,7 +603,7 @@ export const StakeDistribution = ({
 
   const operationsPanel = (
     <>
-      {isTooSmall && !isSingle && !needsWallet && !running && !syncing && (
+      {isTooSmall && !isSingle && !needsWallet && !running && !isBehind && (
         <UnderMinimum
           count={plan.tooSmall.length}
           minimum={minDeposit}
@@ -612,6 +612,7 @@ export const StakeDistribution = ({
           onLeaveOut={canLeaveOut ? leaveOut : undefined}
         />
       )}
+      {isBehind && <StillSyncing isCentered={!isSingle} />}
       {run && <PendingOperationsPanel run={run} onClose={closeRun} />}
       {topUp && (
         <KeyTopUp
@@ -649,7 +650,7 @@ export const StakeDistribution = ({
     // what the button does: with one claim there is one change at most
     const label = (() => {
       if (needsWallet) return "Connect wallet to stake";
-      if (syncing) return "Syncing your stake…";
+      if (isBehind) return "Syncing your stake…";
       if (problem) return "Enter an amount";
       if (isTooSmall) return `At least ${fmtTrust(plan.needed)}`;
       if (redeem && !deposit) return `Withdraw ${fmtTrust(redeem.assets)}`;
@@ -675,7 +676,7 @@ export const StakeDistribution = ({
         onSubmit={() => void handleSubmit()}
         // the button says a first stake in full
         note={
-          running || isBlocked || !hasPositions
+          running || isBehind || isBlocked || !hasPositions
             ? undefined
             : plan.notes[single.id]?.text
         }
@@ -711,7 +712,7 @@ export const StakeDistribution = ({
       canSubmit={canSubmit}
       submitLabel={submitLabel}
       // what one's own vote is about to do: nothing for a visitor yet
-      pendingNotes={running || needsWallet ? {} : plan.notes}
+      pendingNotes={running || isBehind || needsWallet ? {} : plan.notes}
       operationsPanel={operationsPanel}
       isSubmitting={running}
       handleSubmit={handleSubmit}

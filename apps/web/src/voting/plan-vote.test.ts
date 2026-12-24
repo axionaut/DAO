@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { describe, expect, it } from "vitest";
 
-import { heldVote, planVote, type Vote } from "./plan-vote";
+import { heldShares, heldVote, planVote, type Vote } from "./plan-vote";
 import type { ClaimSide, VoteItem } from "./types";
 
 const TRUST = 10n ** 18n;
@@ -58,6 +58,25 @@ describe("heldVote", () => {
     expect(key(TRUST, TRUST)).toBe(key(2n * TRUST, TRUST));
     expect(key(TRUST, TRUST)).not.toBe(key(TRUST, 2n * TRUST));
     expect(key(TRUST, TRUST)).not.toBe(key(TRUST, TRUST, "against"));
+  });
+});
+
+describe("heldShares", () => {
+  it("is what is held on both sides of every claim, nothing too, in shares", () => {
+    expect(
+      heldShares([
+        claim("a", { side: "for", wei: 3n * TRUST, shares: 7n }),
+        claim("b", { side: "against", wei: TRUST, shares: 5n }),
+        claim("c"),
+      ]),
+    ).toEqual([
+      { termId: "0xa", shares: 7n },
+      { termId: "0xano", shares: 0n },
+      { termId: "0xb", shares: 0n },
+      { termId: "0xbno", shares: 5n },
+      { termId: "0xc", shares: 0n },
+      { termId: "0xcno", shares: 0n },
+    ]);
   });
 });
 

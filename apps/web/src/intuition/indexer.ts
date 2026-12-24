@@ -41,9 +41,17 @@ export async function waitForIndexer(
 export async function refreshAfterTx(
   queryClient: QueryClient,
   hashes: Array<string | undefined>,
+  timeoutMs?: number,
 ): Promise<void> {
   const list = hashes.filter(Boolean) as string[];
   // the last transaction is indexed after the earlier ones
-  if (list.length) await waitForIndexer(list[list.length - 1]);
+  if (list.length) await waitForIndexer(list[list.length - 1], timeoutMs);
   await queryClient.invalidateQueries({ queryKey: ["intuition"] });
 }
+
+/** Reads what the visitor's wallet holds again, and nothing else of the page: the indexer limits requests. */
+export const readHeldAgain = (queryClient: QueryClient): Promise<void> =>
+  queryClient.invalidateQueries({
+    queryKey: ["intuition"],
+    predicate: ({ meta }) => meta?.isOwn === true,
+  });

@@ -90,6 +90,23 @@ export function heldVote(items: readonly VoteItem[]): HeldVote {
   };
 }
 
+/** What the page says is held of a term, FOR or AGAINST a claim, in shares. */
+export interface HeldShares {
+  termId: Hex;
+  shares: bigint;
+}
+
+/** What the page says is held on both sides of each claim, the side with nothing too. */
+export const heldShares = (items: readonly VoteItem[]): HeldShares[] =>
+  items.flatMap(({ id, counterTermId, userShares, positionDirection }) => {
+    const shares = BigInt(userShares ?? "0");
+    const isAgainst = positionDirection === ClaimPosition.claimAgainst;
+    return [
+      { termId: id, shares: isAgainst ? 0n : shares },
+      { termId: counterTermId, shares: isAgainst ? shares : 0n },
+    ];
+  });
+
 /** One claim's part in a vote. */
 interface Stake {
   /** What is held on the side voted for, which only the difference is added to. */

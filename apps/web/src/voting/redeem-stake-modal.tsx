@@ -18,6 +18,8 @@ import { AmountInput } from "@/components/amount-input";
 import { refreshAfterTx } from "@/intuition/indexer";
 import { useMultivault } from "@/intuition/multivault";
 
+import { useHeldCheck } from "./use-held-check";
+
 interface RedeemStakeModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -50,6 +52,7 @@ export function RedeemStakeModal({
   }
   const amount = parseAmount(typed);
   const { redeem, isPending: awaitingWallet } = useMultivault();
+  const checkHeld = useHeldCheck();
   const [isRedeeming, setIsRedeeming] = useState(false);
   const queryClient = useQueryClient();
 
@@ -80,6 +83,7 @@ export function RedeemStakeModal({
           ? "max"
           : (shares * amount.wei) / maxStakeWei;
 
+      await checkHeld([{ termId, shares }]);
       const { hash } = await redeem(termId, sharesToRedeem);
       toast.success("Stake redeemed");
       onClose();
