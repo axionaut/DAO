@@ -83,11 +83,7 @@ function StakeViewContent<T extends ViewItem>({
     const stageAction = (group: StageGroup<T>) =>
       stakes[group.stage] &&
       group.items.length > 1 && (
-        <ButtonLink
-          to={several.openHref(group.stage)}
-          variant="ghost"
-          size="xs"
-        >
+        <ButtonLink to={several.openHref(group.stage)} size="sm">
           Stake on several
         </ButtonLink>
       );

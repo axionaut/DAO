@@ -45,15 +45,20 @@ export function ViewBoard<T extends ViewItem>({
           // its cards lay out by the column's width, not the page's
           className="@container flex min-w-64 flex-1 snap-start flex-col gap-2 rounded-lg bg-secondary/50 p-2"
         >
-          <div className="flex min-h-8 items-center gap-2 pl-1.5">
-            <StageIcon stage={group.stage} />
-            <h2 className="flex-1 text-sm font-medium text-contrast">
-              {group.label}{" "}
-              <span className="font-normal text-muted tabular-nums">
-                {group.items.length}
-              </span>
-            </h2>
-            {stageAction?.(group)}
+          <div className="flex min-h-8 flex-wrap items-center gap-2">
+            <div className="flex flex-1 items-center gap-2 pl-1.5">
+              <StageIcon stage={group.stage} />
+              <h2 className="text-sm font-medium text-contrast">
+                {group.label}{" "}
+                <span className="font-normal text-muted tabular-nums">
+                  {group.items.length}
+                </span>
+              </h2>
+            </div>
+            {/* on a line of its own in a column too narrow for the name and it */}
+            <div className="flex *:grow empty:hidden @max-xs:w-full">
+              {stageAction?.(group)}
+            </div>
           </div>
           {group.items.length === 0 ? (
             <p className="px-1.5 pb-2 text-sm text-muted">None right now.</p>
