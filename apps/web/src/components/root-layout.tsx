@@ -30,9 +30,11 @@ import { AuthButton } from "./auth-button";
 import { CommandMenu } from "./command-menu";
 import { openCommandMenu } from "./command-menu-trigger";
 import { Composer } from "./composer";
+import { Keys } from "./keys";
 import { LowBalanceBadge } from "./low-balance-badge";
 import { NAV_GROUPS, NAV_HELP, type NavItem } from "./nav";
 import { MainnetWarning, NetworkSwitch } from "./network-switch";
+import { Shortcuts } from "./shortcuts";
 import { SidebarProfile } from "./sidebar-profile";
 import { useComposerHref } from "./use-composer-href";
 
@@ -53,7 +55,7 @@ const SIDEBAR_STYLE = {
  * The one way to write something new for the DAO, at the top of the menu: it
  * opens the composer over the current page, on a quest proposal.
  */
-const NEW = { label: "New proposal", icon: SquarePen } as const;
+const NEW = { label: "New proposal", icon: SquarePen, keys: ["C"] } as const;
 
 const isCurrent = (item: NavItem, path: string) =>
   item.current
@@ -95,6 +97,7 @@ export function RootLayout({ children, sidebarOpen }: RootLayoutProps) {
       </SidebarInset>
       <Composer />
       <CommandMenu />
+      <Shortcuts />
     </SidebarProvider>
   );
 }
@@ -181,9 +184,10 @@ export interface SidebarLinkProps {
 }
 
 /**
- * One page in the sidebar: a link, with its label as a tooltip while the
- * sidebar is folded to icons. Wave UI's SidebarMenuButton drops its `render`
- * when given a `tooltip`, so the link and the tooltip are composed here.
+ * One page in the sidebar: a link, with its label and its shortcut as a
+ * tooltip while the sidebar is folded to icons. Wave UI's SidebarMenuButton
+ * drops its `render` when given a `tooltip`, so the link and the tooltip are
+ * composed here.
  */
 function SidebarLink({ item, current, onNavigate, variant }: SidebarLinkProps) {
   const { state, isMobile } = useSidebar();
@@ -216,7 +220,7 @@ function SidebarLink({ item, current, onNavigate, variant }: SidebarLinkProps) {
         </SidebarMenuButton>
       </TooltipTrigger>
       <TooltipContent side="right" hidden={state !== "collapsed" || isMobile}>
-        {item.label}
+        {item.label} {item.keys && <Keys keys={item.keys} />}
       </TooltipContent>
     </Tooltip>
   );
@@ -241,7 +245,7 @@ function SidebarSearch() {
           <Search aria-hidden />
           <span className="group-data-[collapsible=icon]:sr-only">Search</span>
           {shortcut && (
-            <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">
+            <Kbd className="ml-auto group-data-[collapsible=icon]:hidden pointer-coarse:hidden">
               {shortcut}
             </Kbd>
           )}

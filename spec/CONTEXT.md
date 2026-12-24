@@ -214,3 +214,7 @@ _Avoid_: log, timeline.
 **Command menu**: the dialog ⌘K (Ctrl K) or Search opens, to go to a page, create something in the
 composer or find a quest.
 _Avoid_: search bar, spotlight.
+
+**Shortcut**: a key, or `G` and then a letter, that does what a button or a link does. `?` lists them
+all. The ones that are a letter or a sign alone, the **single keys**, can be turned off there (ADR 0177).
+_Avoid_: hotkey, key binding.
