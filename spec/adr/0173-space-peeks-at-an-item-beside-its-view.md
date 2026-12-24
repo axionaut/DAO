@@ -2,7 +2,7 @@
 
 **Status:** Proposed (Claude, 2026-12-23).
 **Date:** 2026-12-23
-**Extends:** 0143, 0144 and 0153 (every item has a page)
+**Extends:** 0143, 0144 and 0174 (every item has a page)
 **Details:** `apps/web/src/components/peek.tsx`, `apps/web/src/components/use-view-keys.ts`,
 `apps/web/src/components/view-link.tsx`, `apps/web/src/lib/use-resting-param.ts`, `useQuestAtom` in
 `apps/web/src/quests/use-quests.ts`, `apps/web/src/intuition/wider-read.ts`

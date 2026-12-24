@@ -1,4 +1,4 @@
-# 0153. A quest is one page with sections
+# 0174. A quest is one page with sections
 
 **Status:** Accepted (Saulo, 2026-12-23, "Yes, one page").
 **Date:** 2026-12-23

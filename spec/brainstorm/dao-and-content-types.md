@@ -237,7 +237,7 @@ One layout for every content type, as Linear's issue page.
   menu.
 
 The quest's tabs (Overview, Vote, Details, Activity) are sections of that one page (open point 4,
-ADR 0153).
+ADR 0174).
 
 ### Started (2026-12-23)
 
@@ -245,10 +245,10 @@ ADR 0153).
   narrow column the panel comes between what the item is and what one does with it.
 - **Staking on one item is a side and an amount** (ADR 0145), on the quest proposal's and the
   person's pages too.
-- **A vote is sent as it is shown, or not at all** (ADR 0154), on one item as on several. The total
+- **A vote is sent as it is shown, or not at all** (ADR 0175), on one item as on several. The total
   scales the split and never moves it, and a stake under the minimum says so before anything is
   signed.
-- **A quest is one page** (ADR 0153), with the sections its stage calls for, and the activity from its
+- **A quest is one page** (ADR 0174), with the sections its stage calls for, and the activity from its
   proposal on.
 - **An admin schedules a proposal in its panel** (ADR 0171), with its days and its reward, so nothing in
   the menu is for admins only any more.
@@ -376,7 +376,7 @@ One source of truth per idea, as `CLAUDE.md` asks.
 3. **Declined.** Whether a proposal can be declined on-chain (an admin's AGAINST stake, or a claim
    of its own), or simply stays proposed. Linear's canceled has no equivalent today.
 4. **The item page.** One page with sections, as Linear's, or today's tabs. Settled on 2026-12-23,
-   one page (ADR 0153).
+   one page (ADR 0174).
 5. **The list's default.** Compact rows, as Linear's, or the quest cards there were, and whether
    the board is the default for quests. Built as compact rows, to confirm.
 6. **The wallet.** At the bottom of the sidebar, with the account's face and menu (recommended),

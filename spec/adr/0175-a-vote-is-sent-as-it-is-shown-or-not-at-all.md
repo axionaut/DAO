@@ -1,4 +1,4 @@
-# 0154. A vote is sent as it is shown, or not at all
+# 0175. A vote is sent as it is shown, or not at all
 
 **Status:** Proposed (Claude, 2026-12-23).
 **Date:** 2026-12-23

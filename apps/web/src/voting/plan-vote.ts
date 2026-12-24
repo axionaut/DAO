@@ -141,7 +141,7 @@ export interface PlanVoteOptions {
  *  - the other side, a flip      → withdraws it all, then stakes the share,
  *    since MultiVault forbids holding both sides at once
  *
- * A vote is sent as it is shown, or not at all (ADRs 0052, 0154). Shares of a
+ * A vote is sent as it is shown, or not at all (ADRs 0052, 0175). Shares of a
  * total that can't be read send nothing, and never read as a withdrawal; one
  * stake under the minimum holds back the others.
  *

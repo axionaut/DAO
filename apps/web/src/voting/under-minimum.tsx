@@ -16,7 +16,7 @@ export interface UnderMinimumProps {
 
 /**
  * Why a vote can't be sent yet, and the ways out. The split is the visitor's
- * to change, never the app's (ADRs 0052, 0154).
+ * to change, never the app's (ADRs 0052, 0175).
  */
 export function UnderMinimum({
   count,
