@@ -81,6 +81,12 @@ const catchUp = () => {
   indexer.holds = structuredClone(chain);
   indexer.hashes = [...fates.values()].map((fate) => fate.hash);
 };
+/** What the chain has gets to the page by itself, as the live updates bring it. */
+const arrive = async () => {
+  catchUp();
+  void queries.invalidateQueries();
+  await pass(1);
+};
 /** A transaction gets in a block, under another hash when the wallet raised its fee. */
 const land = (hash: string, as?: string) => {
   const { by, stake = {}, redeem = {} } = sent[Number(hash) - 1];
@@ -228,8 +234,14 @@ vi.mock("@/delegation/use-manager-security", () => ({}));
 vi.mock("@/delegation/account-setup", () => ({}));
 vi.mock("@/delegation/manager-security", () => ({}));
 
+/** Has the page show what an account sees. */
+let switchTo: (account: string | undefined) => void;
 /** Has the wallet move to an account, and the page with it. */
-let connect: (account: string | undefined) => Promise<void>;
+const connect = async (account: string | undefined) => {
+  wallet.account = account;
+  await act(async () => switchTo(account));
+  await pass(1);
+};
 
 interface ValuesProps {
   /** The value A alone, on its own page. */
@@ -244,11 +256,7 @@ interface ValuesProps {
 function Values({ isAlone, hasPerspectives, questId }: ValuesProps) {
   const [me, setMe] = useState(wallet.account);
   useEffect(() => {
-    connect = async (account) => {
-      wallet.account = account;
-      await act(async () => setMe(account));
-      await pass(1);
-    };
+    switchTo = setMe;
   }, []);
   const { data } = useDaoClaims("value", me);
   if (!data) return null;
@@ -701,7 +709,7 @@ describe("A page that is behind what the wallet holds", () => {
     catchUp();
     await pass(1);
     await close();
-    expect(shown()).toEqual(["2", "0", "0"]);
+    expect(shown()).toEqual(["4", "0", "0"]);
     await send("Update vote (1 withdrawal)");
     expect(sent).toEqual([{ by: ME, redeem: { [A]: 2n * ETHER } }]);
     expect(holding()).toEqual({});
@@ -758,6 +766,8 @@ describe("A page that starts from everyone’s stakes", () => {
     await send("Submit vote (2 votes)");
     catchUp();
     await pass(5);
+    setShare("B", 0);
+    expect(shown()).toEqual(["5", "60", "0"]);
     vote("5", 100, 0);
     wallet.refuses = "redeemBatch";
     await send("Update vote (1 vote, 1 withdrawal)");
@@ -1014,16 +1024,209 @@ describe("The visitor’s other account", () => {
   });
 });
 
+describe("A vote being set, not sent yet", () => {
+  it("stays when a stake is made elsewhere, which takes the room left", async () => {
+    await open();
+    vote("5", 60, 0);
+    hold({ [B]: ETHER });
+    await arrive();
+    expect(shown()).toEqual(["5", "60", "20"]);
+    // and once more
+    hold({ [B]: 2n * ETHER });
+    await arrive();
+    expect(shown()).toEqual(["5", "60", "40"]);
+    await send("Update vote (1 vote)");
+    expect(holding()).toEqual({ [A]: 3n * ETHER, [B]: 2n * ETHER });
+  });
+
+  it("gets a larger total only when there is no room left", async () => {
+    await open();
+    vote("5", 100, 0);
+    hold({ [B]: ETHER });
+    await arrive();
+    expect(shown()).toEqual(["6", "83.33", "16.67"]);
+  });
+
+  it("keeps its total when what one held on another claim is redeemed elsewhere", async () => {
+    hold({ [A]: 2n * ETHER, [B]: 2n * ETHER });
+    catchUp();
+    await open();
+    setShare("A", 25);
+    hold({ [A]: 2n * ETHER });
+    await arrive();
+    expect(shown()).toEqual(["4", "25", "0"]);
+    await send("Update vote (1 withdrawal)");
+    expect(holding()).toEqual({ [A]: ETHER });
+  });
+
+  it("doesn’t count the total the form starts at as a stake", async () => {
+    await open();
+    vote("0.01", 100, 0);
+    hold({ [B]: 5n * ETHER });
+    await arrive();
+    expect(shown()).toEqual(["5.01", "0.2", "99.8"]);
+  });
+
+  it("stays a total that was typed first, before any share", async () => {
+    await open();
+    fireEvent.change(total(), { target: { value: "8" } });
+    hold({ [A]: 2n * ETHER });
+    await arrive();
+    expect(shown()).toEqual(["8", "25", "0"]);
+    expect(button("No changes to submit").disabled).toBe(true);
+  });
+
+  it("stays on top of the last one, while that one is still on its way", async () => {
+    await open();
+    vote("5", 50, 0);
+    await send("Submit vote (1 vote)");
+    expect(isClosed()).toBe(true);
+    setShare("B", -25);
+    catchUp();
+    await pass(5);
+    expect(shown()).toEqual(["5", "50", "-25"]);
+    await send("Update vote (1 vote)");
+    expect(sent[1]).toEqual({ by: ME, stake: { [B_NO]: (5n * ETHER) / 4n } });
+  });
+
+  it("gives way to what is held when nothing was set", async () => {
+    hold({ [A]: 2n * ETHER });
+    catchUp();
+    await open();
+    // a visit of a field sets nothing
+    fireEvent.blur(share("A"));
+    hold({ [A]: 3n * ETHER, [B]: ETHER });
+    await arrive();
+    expect(shown()).toEqual(["4", "75", "25"]);
+  });
+});
+
+describe("Redeeming now, with a vote being set", () => {
+  /** Redeems the whole stake on A or on B, with the button of its card. */
+  const redeemAll = async (card: 0 | 1) => {
+    fireEvent.click(screen.getAllByRole("button", { name: /^Redeem/ })[card]);
+    fireEvent.click(screen.getByRole("button", { name: "Redeem stake" }));
+    await pass(1);
+    catchUp();
+    await pass(5);
+  };
+  beforeEach(() => {
+    hold({ [A]: 3n * ETHER, [B]: ETHER });
+    catchUp();
+  });
+
+  it("leaves the rest of the vote as it was set", async () => {
+    await open();
+    fireEvent.change(total(), { target: { value: "8" } });
+    await redeemAll(1);
+    expect(holding()).toEqual({ [A]: 3n * ETHER });
+    // 6 on A, as it was set
+    expect(shown()).toEqual(["8", "75", "0"]);
+    expect(button("Update vote (1 vote)").disabled).toBe(false);
+  });
+
+  it("doesn’t offer to stake again on the claim it was", async () => {
+    await open();
+    // its stake of 3 is a share of 7 that doesn't come out even
+    vote("7", 90, 5);
+    await redeemAll(0);
+    expect(holding()).toEqual({ [B]: ETHER });
+    expect(shown()).toEqual(["7", "0", "5"]);
+    expect(button("Update vote (1 withdrawal)").disabled).toBe(false);
+  });
+
+  it("starts an item’s own page over from what is left", async () => {
+    await open(<Values isAlone />);
+    const amount = () => screen.getByLabelText<HTMLInputElement>(/Your stake/);
+    fireEvent.change(amount(), { target: { value: "8" } });
+    fireEvent.click(button("Redeem now"));
+    fireEvent.click(screen.getByRole("button", { name: "50%" }));
+    fireEvent.click(screen.getByRole("button", { name: "Redeem stake" }));
+    await pass(1);
+    catchUp();
+    await pass(5);
+    expect(amount().value).toBe("1.5");
+    expect(button("No change to make").disabled).toBe(true);
+  });
+});
+
 describe("Someone who connects a wallet", () => {
   it("keeps the vote they set before", async () => {
-    // what both of them see has been read, so the form stays on the page
+    wallet.account = undefined;
     await open();
-    await connect(undefined);
     vote("5", 100, 0);
     await connect(ME);
     expect(shown()).toEqual(["5", "100", "0"]);
     await send("Submit vote (1 vote)");
     expect(holding()).toEqual({ [A]: 5n * ETHER });
+  });
+
+  it("keeps it beside what they hold already", async () => {
+    hold({ [A]: ETHER, [B]: 2n * ETHER });
+    catchUp();
+    wallet.account = undefined;
+    await open(<Values hasPerspectives />);
+    vote("5", 40, 0);
+    await connect(ME);
+    expect(shown()).toEqual(["5", "40", "40"]);
+    await send("Update vote (1 vote)");
+    expect(sent).toEqual([{ by: ME, stake: { [A]: ETHER } }]);
+  });
+
+  it("sees their own vote when they set nothing", async () => {
+    hold({ [A]: ETHER });
+    catchUp();
+    wallet.account = undefined;
+    await open(<Values hasPerspectives />);
+    expect(shown()).toEqual(["0.01", "75", "25"]);
+    await connect(ME);
+    expect(shown()).toEqual(["1", "100", "0"]);
+  });
+
+  it("keeps the side and the amount on an item’s own page", async () => {
+    hold({ [A]: ETHER });
+    catchUp();
+    wallet.account = undefined;
+    await open(<Values isAlone />);
+    fireEvent.click(screen.getByRole("radio", { name: "FOR" }));
+    fireEvent.change(screen.getByLabelText(/Your stake/), {
+      target: { value: "5" },
+    });
+    await connect(ME);
+    fireEvent.click(button("Add 4 tTRUST FOR"));
+    await pass(2);
+    expect(holding()).toEqual({ [A]: 5n * ETHER });
+  });
+
+  it("sees what they hold there when they picked no side", async () => {
+    hold({ [A_NO]: ETHER });
+    catchUp();
+    wallet.account = undefined;
+    await open(<Values isAlone />);
+    fireEvent.change(screen.getByLabelText(/Your stake/), {
+      target: { value: "5" },
+    });
+    await connect(ME);
+    expect(
+      screen.getByRole("radio", { name: "AGAINST", checked: true }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(/Your stake/).value).toBe(
+      "1",
+    );
+    expect(button("No change to make").disabled).toBe(true);
+  });
+
+  it("never sees what the account before held", async () => {
+    hold({ [A]: 9n * ETHER });
+    catchUp();
+    await open();
+    expect(shown()).toEqual(["9", "100", "0"]);
+    // the other one's claims aren't read yet
+    wallet.account = ALT;
+    await act(async () => switchTo(ALT));
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    await pass(1);
+    expect(shown()).toEqual(["0.01", "0", "0"]);
   });
 });
 

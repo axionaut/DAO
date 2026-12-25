@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useIntuitionQuery } from "./use-intuition-query";
+import { isForAnother, useIntuitionQuery } from "./use-intuition-query";
 
 const request = vi.fn<() => Promise<string>>();
 vi.mock("@intuition-box/core/intuition/graphql", () => ({
@@ -113,5 +113,67 @@ describe("useIntuitionQuery", () => {
     first.unmount();
     await arrived(read({ live: true }));
     expect(request).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("A read for whoever is connected", () => {
+  const NOBODY = "0x0000000000000000000000000000000000000000";
+  const [ME, ALT] = ["0xMe", "0xAlt"];
+  /** Reads an item for an account, each answer naming both, and none given until asked. */
+  const reading = async (address: string, item = "a") => {
+    const answers: Array<() => void> = [];
+    request.mockImplementation(
+      () => new Promise((resolve) => answers.push(() => resolve("read"))),
+    );
+    const client = new QueryClient();
+    const part = renderHook(
+      (props: { address: string; item: string }) => ({
+        ...useIntuitionQuery<string>([props.item], "", {
+          address: props.address,
+        }),
+      }),
+      {
+        initialProps: { address, item },
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await act(async () => answers.shift()?.());
+    await arrived(part);
+    return part;
+  };
+
+  it("keeps what a visitor saw until it is read for the wallet they connect", async () => {
+    const part = await reading(NOBODY);
+    part.rerender({ address: ME, item: "a" });
+    expect(part.result.current).toEqual({
+      data: "read",
+      isLoading: false,
+      error: null,
+    });
+  });
+
+  it.each([
+    ["another account’s", ME, { address: ALT, item: "a" }],
+    ["an account’s, once it left", ME, { address: NOBODY, item: "a" }],
+    ["another item’s", NOBODY, { address: ME, item: "b" }],
+  ])("never shows %s in its place", async (_, address, next) => {
+    const part = await reading(address);
+    part.rerender(next);
+    expect(part.result.current).toMatchObject({
+      data: undefined,
+      isLoading: true,
+    });
+  });
+
+  it.each([
+    [NOBODY, false],
+    [ME, false],
+    [ALT, true],
+  ])("tells whether one of %s is another’s", (holder, isIt) => {
+    const last = { queryKey: ["intuition", "claims", { address: holder }] };
+    expect(isForAnother(last, ME)).toBe(isIt);
+    expect(isForAnother(undefined, ME)).toBe(false);
   });
 });

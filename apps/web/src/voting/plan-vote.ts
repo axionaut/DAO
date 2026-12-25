@@ -101,11 +101,28 @@ export function heldVote(items: readonly VoteItem[]): HeldVote {
   return { total, split, shares, key: Object.entries(shares).join() };
 }
 
+/** Whether two votes read the same in the form, which shows a share to 2 decimals. */
+export const isSameVote = (a: Vote, b: Vote): boolean =>
+  parseAmount(a.total).wei === parseAmount(b.total).wei &&
+  Object.keys({ ...a.split, ...b.split }).every(
+    (id) =>
+      Math.round((a.split[id] ?? 0) * 100) ===
+      Math.round((b.split[id] ?? 0) * 100),
+  );
+
+/** Stakes as shares of a total. */
+const sharesOf = (stakes: Array<[id: string, wei: bigint]>, total: string) => {
+  const inAll = Number(parseAmount(total).wei);
+  return Object.fromEntries(
+    stakes.map(([id, wei]) => [id, (Number(wei) / inAll) * 100]),
+  );
+};
+
 /**
- * A vote that stays in the form, not sent or not all of it, moved onto what is
- * held now. A claim nobody touched is as it is held, and so is one that got
- * the stake set on it, less a fee. Any other keeps that stake. The total moves
- * by as much, so the form still shows all there will be on the list.
+ * A vote that stays in the form, being set or not all of it sent, moved onto
+ * what is held now. A claim nobody touched is as it is held. Any other keeps
+ * the stake set on it, and is left alone once it got that, less a fee. The
+ * total stays as typed, and grows when they don't fit in it any more.
  *
  * `from` is what is held, as shares of that total. A claim the vote leaves
  * alone has the same number in both, which `planVote` goes by.
@@ -117,27 +134,42 @@ export function carryOver(
 ): { vote: Vote; from: HeldVote } {
   const claims = Object.keys({ ...vote.split, ...held.split }).map((id) => {
     const set = stakeOn(vote, id);
+    const was = stakeOn(from, id);
     const now = stakeOn(held, id);
-    const isUntouched = set === stakeOn(from, id);
-    const isReached = abs(now - set) <= abs(now) / 50n;
+    const isUntouched = abs(set - was) <= abs(was) / 1000n;
     const hasChanged = from.shares[id] !== held.shares[id];
-    const next = hasChanged && (isUntouched || isReached) ? now : set;
-    return { id, set, next, held: isUntouched ? next : now };
+    const isReached = hasChanged && abs(now - set) <= abs(now) / 50n;
+    const next = isUntouched && hasChanged ? now : set;
+    return { id, next, held: isUntouched || isReached ? next : now };
   });
-  const moved = claims.reduce((sum, c) => sum + abs(c.next) - abs(c.set), 0n);
-  const total = moved
-    ? readable(Number(formatEther(parseAmount(vote.total).wei + moved)))
-    : vote.total;
-  const inAll = Number(parseAmount(total).wei);
-  const split = (stake: "next" | "held") =>
-    Object.fromEntries(
-      claims.map((claim) => [claim.id, (Number(claim[stake]) / inAll) * 100]),
-    );
+  const typed = parseAmount(vote.total).wei;
+  const needed = claims.reduce((sum, { next }) => sum + abs(next), 0n);
+  const total =
+    needed > typed ? readable(Number(formatEther(needed))) : vote.total;
   return {
-    vote: { total, split: split("next") },
-    from: { ...held, total, split: split("held") },
+    vote: {
+      total,
+      split: sharesOf(
+        claims.map((c) => [c.id, c.next]),
+        total,
+      ),
+    },
+    from: {
+      ...held,
+      total,
+      split: sharesOf(
+        claims.map((c) => [c.id, c.held]),
+        total,
+      ),
+    },
   };
 }
+
+/** The vote without what was set on one claim, which is as it is held again. */
+export const leaveAlone = (vote: Vote, from: HeldVote, id: string): Vote => ({
+  ...vote,
+  split: { ...vote.split, ...sharesOf([[id, stakeOn(from, id)]], vote.total) },
+});
 
 /** What the page says is held of a term, FOR or AGAINST a claim, in shares. */
 export interface HeldShares {
