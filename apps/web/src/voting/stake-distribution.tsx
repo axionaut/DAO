@@ -46,6 +46,8 @@ import {
   carryOver,
   heldShares,
   heldVote,
+  isSameVote,
+  leaveAlone,
   planVote,
   type HeldVote,
   type Vote,
@@ -216,9 +218,7 @@ export const StakeDistribution = ({
   const [debouncedSliderValues, setDebouncedSliderValues] = useState(
     held.split,
   );
-  // whether the vote was sent in part or not at all: it stays in the form, to
-  // be sent again
-  const [isUnfinished, setIsUnfinished] = useState(false);
+  const set: Vote = { total: ethAmount, split: sliderValues };
 
   // whose vote it is: another account opens on its own, and one who connects
   // keeps what they set before
@@ -229,36 +229,48 @@ export const StakeDistribution = ({
   // A perspective fills the sliders with its votes, once they are read; the
   // visitor then adjusts and submits. One's own vote also fills the total, and
   // follows what is held: a stake that landed, less its fee, leaves nothing to
-  // add, and one redeemed isn't staked again. An unfinished vote follows it too,
-  // in any perspective, on the claims the visitor didn't touch.
+  // add, and one redeemed isn't staked again. A vote the visitor is setting
+  // stays, in any perspective, and follows it on the claims they didn't touch.
   const presetKey = ranking?.key ?? "mine";
   const isOwnVote = presetKey === "mine";
   const split = isOwnVote ? held.split : ranking?.preset;
   const [filled, setFilled] = useState<{
     perspective: string;
+    /** The vote the form was given, which the visitor's own is told by. */
+    vote: Vote;
     from: HeldVote;
   } | null>(null);
-  const fill = (vote: Vote, from: HeldVote) => {
-    setFilled({ perspective: presetKey, from });
+  const fill = (vote: Vote, from: HeldVote, given = vote) => {
+    setFilled({ perspective: presetKey, vote: given, from });
     setEthAmount(vote.total);
     setSliderValues(vote.split);
     setDebouncedSliderValues(vote.split);
   };
   const isNew = filled?.perspective !== presetKey || isAnother;
   const hasMoved = !!filled && filled.from.key !== held.key;
+  // whether the vote is the visitor's, not sent or not all of it. On an item's
+  // own page, an amount is no vote until a side is picked
+  const isBlank = isSingle && !Object.values(sliderValues).some(Boolean);
+  const isSet = !!filled && !isBlank && !isSameVote(set, filled.vote);
+  // the claim "Redeem now" has just taken a stake out of
+  const [redeemed, setRedeemed] = useState<string>();
   const { problem } = parseAmount(ethAmount);
-  if (hasMoved && isUnfinished && !isAnother) {
+  if (filled && redeemed) {
+    // it isn't the vote's any more, whatever was set on it
+    setRedeemed(undefined);
+    if (isSingle) fill(held, held);
+    else if (isSet && !problem)
+      fill(leaveAlone(set, filled.from, redeemed), filled.from, filled.vote);
+  } else if (filled && hasMoved && isSet && !isAnother) {
     // not off a total that is being typed
     if (!problem) {
-      const set = { total: ethAmount, split: sliderValues };
       const { vote, from } = carryOver(set, filled.from, held);
-      fill(vote, from);
+      fill(vote, from, held);
     }
   } else if (split && (isNew || (isOwnVote && hasMoved))) {
     // a perspective keeps the visitor's total
     const total = isOwnVote || isAnother ? held.total : ethAmount;
     fill({ total, split }, held);
-    setIsUnfinished(false);
   } else if (hasMoved) {
     setFilled({ ...filled, from: held });
   }
@@ -453,7 +465,6 @@ export const StakeDistribution = ({
       return;
     }
     setTopUp(null);
-    setIsUnfinished(true);
 
     // Snapshot the plan: positions refetch while this runs.
     const snapshot = plan;
@@ -587,7 +598,8 @@ export const StakeDistribution = ({
         }
       }
       setRun((prev) => prev && { ...prev, status: "done" });
-      setIsUnfinished(false);
+      // it isn't being set any more, and gives way to what is held
+      setFilled((prev) => prev && { ...prev, vote: set });
     } catch (error) {
       console.error("Error in handleSubmit:", error);
       const e = error as {
@@ -716,6 +728,7 @@ export const StakeDistribution = ({
         }
         operations={operationsPanel}
         userAddress={userAddress || ""}
+        onRedeemed={() => setRedeemed(single.id)}
       />
     );
   }
@@ -759,6 +772,7 @@ export const StakeDistribution = ({
       currency={currency}
       setDebouncedSliderValues={setDebouncedSliderValues}
       userAddress={userAddress || ""}
+      onRedeemed={setRedeemed}
       readOnly={closed}
       renderExtra={renderExtra ? (item) => renderExtra(item.id) : undefined}
       renderBeside={renderBeside ? (item) => renderBeside(item.id) : undefined}

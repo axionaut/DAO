@@ -5,6 +5,8 @@ import {
   carryOver,
   heldShares,
   heldVote,
+  isSameVote,
+  leaveAlone,
   planVote,
   type Vote,
 } from "./plan-vote";
@@ -361,15 +363,29 @@ describe("carryOver", () => {
     expect(stakes(from)).toEqual({ b: -1 });
   });
 
-  it("takes out one that was redeemed elsewhere", () => {
+  it("takes out one that was redeemed elsewhere, and keeps the total", () => {
     const two = held(2n * TRUST);
     const { vote } = carried(
       [claim("a", two), claim("b", two)],
-      { total: "4", split: { "0xa": 0, "0xb": 50 } },
+      { total: "4", split: { "0xa": 25, "0xb": 50 } },
       [claim("a", two), claim("b")],
     );
-    expect(vote.total).toBe("2");
-    expect(stakes(vote)).toEqual({});
+    expect(vote.total).toBe("4");
+    expect(stakes(vote)).toEqual({ a: 1 });
+  });
+
+  it("gives a stake made elsewhere the room that is left, before it raises the total", () => {
+    const more = (split: Vote["split"]) =>
+      carried([claim("a"), claim("b")], { total: "5", split }, [
+        claim("a"),
+        claim("b", held(2n * TRUST)),
+      ]).vote;
+    expect(more({ "0xa": 60 })).toEqual({
+      total: "5",
+      split: { "0xa": 60, "0xb": 40 },
+    });
+    expect(more({ "0xa": 80 }).total).toBe("6");
+    expect(stakes(more({ "0xa": 80 }))).toEqual({ a: 4, b: 2 });
   });
 
   it("keeps what was set on a claim, whatever became of it", () => {
@@ -395,16 +411,12 @@ describe("carryOver", () => {
     expect(stakes(from)).toEqual({ a: 2, b: 1 });
   });
 
-  it("takes a claim that got its stake, less a fee, as it is held", () => {
+  it("leaves alone a claim that got its stake, less a fee", () => {
     const got = held((9875n * TRUST) / 2000n);
     const items = [claim("a", got), claim("b")];
-    const { vote, from } = carried(
-      [claim("a"), claim("b")],
-      { total: "8", split: { "0xa": 62.5, "0xb": 37.5 } },
-      items,
-    );
-    expect(vote.total).toBe("7.9375");
-    expect(stakes(vote)).toEqual({ a: 4.9375, b: 3 });
+    const set = { total: "8", split: { "0xa": 62.5, "0xb": 37.5 } };
+    const { vote, from } = carried([claim("a"), claim("b")], set, items);
+    expect(vote).toEqual(set);
     expect(sent(plan(items, vote, from)).in.map(([name]) => name)).toEqual([
       "b",
     ]);
@@ -463,13 +475,59 @@ describe("carryOver", () => {
         const isReached = is !== was && Math.abs(is - set) <= Math.abs(is) / 50;
         if (isUntouched && is !== was) changedElsewhere++;
         if (
-          (isUntouched && isSent.has(name)) ||
-          Math.abs(shows - (isUntouched || isReached ? is : set)) > slack
+          ((isUntouched || isReached) && isSent.has(name)) ||
+          Math.abs(shows - (isUntouched ? is : set)) > slack
         )
           wrong.push({ run, name, was, set, is, shows });
       });
     }
     expect(wrong).toEqual([]);
     expect(changedElsewhere).toBeGreaterThan(1000);
+  });
+});
+
+describe("isSameVote", () => {
+  const vote = { total: "4", split: { "0xa": 33.3333, "0xb": -25 } };
+  it.each<[string, Vote, boolean]>([
+    ["as it is", vote, true],
+    [
+      "rounded by a visit of its field",
+      { total: "4.0", split: { "0xa": 33.33, "0xb": -25, "0xc": 0 } },
+      true,
+    ],
+    ["with another total", { ...vote, total: "5" }, false],
+    ["while its total is typed again", { ...vote, total: "" }, false],
+    [
+      "with another share",
+      { ...vote, split: { "0xa": 33.34, "0xb": -25 } },
+      false,
+    ],
+    [
+      "with a side switched",
+      { ...vote, split: { "0xa": 33.33, "0xb": 25 } },
+      false,
+    ],
+    [
+      "with one more claim",
+      { ...vote, split: { ...vote.split, "0xc": 0.01 } },
+      false,
+    ],
+  ])("tells a vote %s", (_, other, isSame) => {
+    expect(isSameVote(vote, other)).toBe(isSame);
+    expect(isSameVote(other, vote)).toBe(isSame);
+  });
+});
+
+describe("leaveAlone", () => {
+  it("has one claim as it is held again, at another total too", () => {
+    const from = heldVote([
+      claim("a", held(3n * TRUST)),
+      claim("b", held(TRUST)),
+    ]);
+    const vote = { total: "8", split: { "0xa": 90, "0xb": 5 } };
+    expect(leaveAlone(vote, from, "0xa")).toEqual({
+      total: "8",
+      split: { "0xa": 37.5, "0xb": 5 },
+    });
   });
 });

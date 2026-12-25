@@ -32,6 +32,8 @@ interface RedeemStakeModalProps {
   /** user's shares in `termId` (wei string) */
   totalShares: string;
   currency?: string;
+  /** It landed; the page shows it a moment later. */
+  onRedeemed: () => void;
 }
 
 export function RedeemStakeModal({
@@ -42,16 +44,19 @@ export function RedeemStakeModal({
   userAddress,
   totalShares,
   currency = INTUITION.currencySymbol,
+  onRedeemed,
 }: RedeemStakeModalProps) {
   // the amount as typed: parsed with parseEther, never through a float
   const [typed, setTyped] = useState(() => formatEther(maxStakeWei));
-  // each opening starts on the whole position
+  const amount = parseAmount(typed);
+  // it opens on the whole position, and follows what that is worth until
+  // another amount is typed
   const [openedOn, setOpenedOn] = useState({ isOpen, maxStakeWei });
   if (openedOn.isOpen !== isOpen || openedOn.maxStakeWei !== maxStakeWei) {
     setOpenedOn({ isOpen, maxStakeWei });
-    if (isOpen) setTyped(formatEther(maxStakeWei));
+    const isWhole = !openedOn.isOpen || amount.wei === openedOn.maxStakeWei;
+    if (isOpen && isWhole) setTyped(formatEther(maxStakeWei));
   }
-  const amount = parseAmount(typed);
   const { redeem, isPending: awaitingWallet } = useMultivault();
   const checkHeld = useHeldCheck();
   // Until the page shows what was sent, this would redeem it once more.
@@ -98,6 +103,7 @@ export function RedeemStakeModal({
         },
       });
       toast.success("Stake redeemed");
+      onRedeemed();
     } catch (error) {
       console.error("Error redeeming stake:", error);
       toast.error(

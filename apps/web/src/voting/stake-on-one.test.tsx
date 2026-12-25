@@ -232,6 +232,51 @@ describe("Staking on one item", () => {
     expect(button("No change to make").disabled).toBe(true);
   });
 
+  describe("with the redeem dialog open while its worth moves", () => {
+    const amount = () =>
+      screen.getByLabelText<HTMLInputElement>(/Amount to redeem/);
+    const openRedeem = () => {
+      const { rerender } = open({ held: { side: "for", wei: 4n * ETHER } });
+      fireEvent.click(button("Redeem now"));
+      // someone else stakes on the claim: a share is worth a little more
+      return () =>
+        rerender(
+          page({ held: { side: "for", wei: 4n * ETHER }, price: 1001n }, ME),
+        );
+    };
+
+    it("keeps the amount typed", () => {
+      const move = openRedeem();
+      fireEvent.change(amount(), { target: { value: "1" } });
+      move();
+      expect(amount().value).toBe("1");
+      expect(screen.getByText(/Maximum available: 4.004/)).toBeTruthy();
+    });
+
+    it.each(["as it opened", "picked with Max", "typed in full"])(
+      "stays on the whole stake, %s",
+      (how) => {
+        const move = openRedeem();
+        if (how === "picked with Max") {
+          fireEvent.click(button("50%"));
+          fireEvent.click(button("Max"));
+        }
+        if (how === "typed in full")
+          fireEvent.change(amount(), { target: { value: "4.0" } });
+        move();
+        expect(amount().value).toBe("4.004");
+      },
+    );
+
+    it("starts on the whole stake each time it opens", () => {
+      openRedeem();
+      fireEvent.change(amount(), { target: { value: "1" } });
+      fireEvent.click(button("Cancel"));
+      fireEvent.click(button("Redeem now"));
+      expect(amount().value).toBe("4");
+    });
+  });
+
   it("connects a wallet first, whatever is filled in", () => {
     auth.mockReturnValue({ authenticated: false, login });
     render(page({}));

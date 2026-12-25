@@ -37,9 +37,12 @@ had stopped came back with a withdrawal of the stake made in the other tab, on a
   seconds the form says why it waits.
 - **A transaction nobody can say has landed keeps its claims closed**, since it still may. The app looks for it every
   15 seconds. One the chain refused, or that was cancelled in the wallet, opens them again.
-- **A vote that wasn't sent, or not all of it, moves onto what is held now**, in any perspective. A claim nobody
-  touched follows its holding, any other keeps the stake set on it, and the total moves with them. The form shows all
-  there will be on the list, as ADR 0175 has it, and a claim nobody touched is never redeemed nor staked on again.
+- **A vote being set, or not all of it sent, moves onto what is held now**, in any perspective. A claim nobody touched
+  follows its holding, any other keeps the stake set on it, and the total grows only when they no longer fit in it. The
+  form shows all there will be on the list, as ADR 0175 has it, and a claim nobody touched is never redeemed nor staked
+  on again. "Redeem now" undoes what was set on its claim.
+- **Connecting a wallet keeps the vote.** What a visitor saw stays until the claims are read for their account. What one
+  account holds is never shown as another's.
 - **One's own vote stays one's own.** Another account opens on its own, and taking out the last stake doesn't put
   everyone's vote in its place, which would offer to stake again.
 - **A read that fails leaves what was there.** A view says it couldn't be loaded only when it has nothing to show.
