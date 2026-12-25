@@ -285,10 +285,8 @@ export function useQuestAtom(termId: string | undefined) {
     atom,
     ipfs: ipfsQuery.data ?? null,
     isLoading: valid && atomQuery.isLoading,
-    isLoadingIpfs: ipfsQuery.isLoading && ipfsQuery.fetchStatus !== "idle",
     error: !valid
       ? new Error(`Invalid quest id: ${termId ?? "(none)"}`)
       : atomQuery.error,
-    notFound: valid && atomQuery.isSuccess && !atom,
   };
 }

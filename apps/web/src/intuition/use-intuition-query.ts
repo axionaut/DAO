@@ -26,6 +26,18 @@ const isKeptLive = ({ observers }: Pick<Query, "observers">) =>
   // one that waits, as the command menu does while it is closed, keeps nothing live
   observers.filter(({ options }) => options.enabled !== false).length > 1;
 
+/** What a part of the page needs to know of a read. */
+export interface IntuitionRead<TData> {
+  data: TData | undefined;
+  /** It is read for the first time. */
+  isLoading: boolean;
+  /**
+   * Why there is nothing to show. Data read again in vain stays as it was, with no
+   * error, so what someone is doing with it, a vote being set, isn't taken away.
+   */
+  error: Error | null;
+}
+
 /**
  * react-query wrapper around gqlRequest.
  * `live`: after the first load, keep the data current with GraphQL
@@ -43,7 +55,7 @@ export function useIntuitionQuery<TData, TVars = Record<string, unknown>>(
     live?: boolean;
     isOwn?: boolean;
   },
-) {
+): IntuitionRead<TData> {
   const { live, isOwn, ...queryOptions } = options ?? {};
   const queryKey = intuitionKey(...key, variables);
   const queryClient = useQueryClient();
@@ -73,10 +85,13 @@ export function useIntuitionQuery<TData, TVars = Record<string, unknown>>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, enabled, keyHash, query]);
 
-  return useQuery<TData, Error>({
+  const { data, isLoading, isLoadingError, error } = useQuery<TData, Error>({
     queryKey,
     queryFn: () => gqlRequest<TData, TVars>(query, variables),
     refetchOnMount: (read) => !live || !!isOwn || !isKeptLive(read),
+    // for `readHeldAgain` to find it
+    meta: { isOwn: !!isOwn },
     ...queryOptions,
   });
+  return { data, isLoading, error: isLoadingError ? error : null };
 }
