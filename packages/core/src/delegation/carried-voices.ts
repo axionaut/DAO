@@ -23,6 +23,8 @@ import { chainCap } from "./vote";
  */
 
 export type CarriedVoice = RelayableVoice & {
+  /** When it was published to the wallet, ISO. */
+  publishedAt: string;
   /** What the owner's voting account holds now. */
   budget: bigint;
   /** The delegation the wallet received: the parent of its relays. */
@@ -85,6 +87,7 @@ export async function readCarriedVoicesThroughManager(
     chain: v.p.wallets,
     domainId: v.domainId,
     cap: v.cap,
+    publishedAt: v.p.publishedAt,
     budget: budgets[i],
     leaf: v.leaf,
   }));
