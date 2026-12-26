@@ -8,8 +8,12 @@ import {
 } from "@intuition-box/core/intuition/queries";
 
 import { useCurveId } from "@/intuition/multivault";
-import { useIntuitionQuery } from "@/intuition/use-intuition-query";
+import {
+  isForAnother,
+  useIntuitionQuery,
+} from "@/intuition/use-intuition-query";
 import { getUser } from "@/lib/auth.server";
+import { pageMeta } from "@/lib/page-meta";
 import { QUEST_SCOPE } from "@/quests/scope";
 import { QUEST_TRIPLES_ORDER_BY } from "@/quests/use-quest-triples";
 import { SearchBar, type ClaimSearch } from "@/voting/search-bar";
@@ -25,6 +29,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   const user = await getUser(request);
   return { userAddress: user?.wallet?.address ?? undefined };
 }
+
+export const meta: Route.MetaFunction = ({ matches }) =>
+  pageMeta(
+    "All claims",
+    "Every claim about the quests and their entries, up to 100 of them, to search and stake on.",
+    matches,
+  );
 
 const VotePage = ({ loaderData }: Route.ComponentProps) => {
   const { userAddress } = loaderData;
@@ -56,7 +67,12 @@ const VotePage = ({ loaderData }: Route.ComponentProps) => {
       orderBy: QUEST_TRIPLES_ORDER_BY,
     },
     // keep showing the previous results while a new filter loads
-    { placeholderData: (prev) => prev, live: true },
+    {
+      placeholderData: (prev, last) =>
+        isForAnother(last, positionsAddress(userAddress)) ? undefined : prev,
+      live: true,
+      isOwn: !!userAddress,
+    },
   );
 
   // Options come from the dropdowns, so labels match exactly.
